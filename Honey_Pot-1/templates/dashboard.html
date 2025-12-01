@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeypot Dashboard - Advanced Cybersecurity Monitoring</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+</head>
+<body class="bg-dark text-light">
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="sidebar-modern">
+            <div class="sidebar-header-modern">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h4>Honeypot</h4>
+                        <span>Security Suite</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-menu">
+                <div class="menu-section">
+                    <div class="menu-title">MONITORING</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/dashboard" data-tooltip="Dashboard">
+                                <i class="fas fa-tachometer-alt"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/logs" data-tooltip="Attack Logs">
+                                <i class="fas fa-list"></i>
+                                <span>Logs</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/analytics" data-tooltip="Analytics">
+                                <i class="fas fa-chart-line"></i>
+                                <span>Analytics</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/network-map" data-tooltip="Network Map">
+                                <i class="fas fa-globe"></i>
+                                <span>Network Map</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="menu-section">
+                    <div class="menu-title">SYSTEM</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/system-status" data-tooltip="System Status">
+                                <i class="fas fa-server"></i>
+                                <span>System</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/api-docs" data-tooltip="API Documentation">
+                                <i class="fas fa-code"></i>
+                                <span>API</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/settings" data-tooltip="Settings">
+                                <i class="fas fa-cog"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="menu-section">
+                    <div class="menu-title">INFO</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/about" data-tooltip="About">
+                                <i class="fas fa-info-circle"></i>
+                                <span>About</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-status">
+                    <div class="status-indicator online"></div>
+                    <span>System Active</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="btn btn-link text-light sidebar-toggle" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="page-title">
+                        <h1><i class="fas fa-tachometer-alt me-3"></i>Dashboard</h1>
+                        <p class="text-muted mb-0">Real-time cybersecurity monitoring</p>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <div class="header-notifications">
+                        <div class="notification-item">
+                            <small class="text-muted">Last Attack</small>
+                            <div class="last-attack-time">{{ stats.last_attack.timestamp if stats.last_attack else 'No attacks yet' }}</div>
+                        </div>
+                    </div>
+
+                    <div class="notification-dropdown">
+                        <button class="btn btn-outline-light position-relative" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell"></i>
+                            <span class="badge bg-danger notification-count" id="notificationCount">0</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end notification-menu" id="notificationDropdown">
+                            <li><h6 class="dropdown-header">Recent Alerts</h6></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <main class="dashboard-content">
+                <!-- Stats Overview -->
+                <section class="stats-overview mb-5">
+                    <div class="row g-4">
+                        <div class="col-xl-3 col-lg-6 col-md-6">
+                            <div class="stat-card-modern animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+                                <div class="stat-card-header">
+                                    <div class="stat-icon primary">
+                                        <i class="fas fa-bolt"></i>
+                                    </div>
+                                    <div class="stat-trend">
+                                        <i class="fas fa-arrow-up"></i>
+                                        <span>+12%</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h2 class="stat-value counter" data-target="{{ stats.total_attacks }}">0</h2>
+                                    <p class="stat-label">Total Attacks</p>
+                                    <div class="stat-subtitle">All time recorded</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-lg-6 col-md-6">
+                            <div class="stat-card-modern animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+                                <div class="stat-card-header">
+                                    <div class="stat-icon success">
+                                        <i class="fas fa-calendar-day"></i>
+                                    </div>
+                                    <div class="stat-trend">
+                                        <i class="fas fa-arrow-up"></i>
+                                        <span>+8%</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h2 class="stat-value counter" data-target="{{ stats.today_attacks }}">0</h2>
+                                    <p class="stat-label">Today's Attacks</p>
+                                    <div class="stat-subtitle">Last 24 hours</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-lg-6 col-md-6">
+                            <div class="stat-card-modern animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
+                                <div class="stat-card-header">
+                                    <div class="stat-icon warning">
+                                        <i class="fas fa-globe"></i>
+                                    </div>
+                                    <div class="stat-trend">
+                                        <i class="fas fa-arrow-up"></i>
+                                        <span>+15%</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h2 class="stat-value counter" data-target="{{ stats.unique_ips }}">0</h2>
+                                    <p class="stat-label">Unique IPs</p>
+                                    <div class="stat-subtitle">Distinct attackers</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-lg-6 col-md-6">
+                            <div class="stat-card-modern animate__animated animate__fadeInUp" style="animation-delay: 0.4s">
+                                <div class="stat-card-header">
+                                    <div class="stat-icon danger">
+                                        <i class="fas fa-flag"></i>
+                                    </div>
+                                    <div class="stat-trend">
+                                        <i class="fas fa-arrow-up"></i>
+                                        <span>+5%</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h2 class="stat-value counter" data-target="{{ stats.top_countries|length }}">0</h2>
+                                    <p class="stat-label">Countries</p>
+                                    <div class="stat-subtitle">Attack origins</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Section -->
+                <section class="charts-section mb-5">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="chart-card animate__animated animate__fadeInLeft">
+                                <div class="chart-card-header">
+                                    <h5><i class="fas fa-chart-area me-2"></i>Attack Timeline</h5>
+                                    <div class="chart-controls">
+                                        <button class="btn btn-sm btn-outline-light active">24H</button>
+                                        <button class="btn btn-sm btn-outline-light">7D</button>
+                                        <button class="btn btn-sm btn-outline-light">30D</button>
+                                    </div>
+                                </div>
+                                <div class="chart-card-body">
+                                    <canvas id="timelineChart" height="300"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="chart-card animate__animated animate__fadeInRight">
+                                <div class="chart-card-header">
+                                    <h5><i class="fas fa-chart-pie me-2"></i>Attack Types</h5>
+                                </div>
+                                <div class="chart-card-body">
+                                    <canvas id="attackTypesChart" height="300"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mt-2">
+                        <div class="col-lg-6">
+                            <div class="chart-card animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+                                <div class="chart-card-header">
+                                    <h5><i class="fas fa-globe me-2"></i>Top Countries</h5>
+                                </div>
+                                <div class="chart-card-body">
+                                    <canvas id="countriesChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="chart-card animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
+                                <div class="chart-card-header">
+                                    <h5><i class="fas fa-shield-alt me-2"></i>Security Score</h5>
+                                </div>
+                                <div class="chart-card-body">
+                                    <div class="security-score-container">
+                                        <div class="score-circle">
+                                            <svg width="120" height="120" viewBox="0 0 120 120">
+                                                <circle cx="60" cy="60" r="50" stroke="#333" stroke-width="8" fill="none"/>
+                                                <circle cx="60" cy="60" r="50" stroke="#28a745" stroke-width="8" fill="none"
+                                                        stroke-dasharray="314" stroke-dashoffset="94" stroke-linecap="round"/>
+                                            </svg>
+                                            <div class="score-text">
+                                                <div class="score-value">75</div>
+                                                <div class="score-label">Good</div>
+                                            </div>
+                                        </div>
+                                        <div class="score-details">
+                                            <div class="score-item">
+                                                <span>Pattern Detection</span>
+                                                <div class="progress-bar">
+                                                    <div class="progress-fill" style="width: 85%"></div>
+                                                </div>
+                                            </div>
+                                            <div class="score-item">
+                                                <span>Response Time</span>
+                                                <div class="progress-bar">
+                                                    <div class="progress-fill" style="width: 70%"></div>
+                                                </div>
+                                            </div>
+                                            <div class="score-item">
+                                                <span>Data Quality</span>
+                                                <div class="progress-bar">
+                                                    <div class="progress-fill" style="width: 90%"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Activity Section -->
+                <section class="activity-section">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="activity-card animate__animated animate__fadeInLeft">
+                                <div class="activity-card-header">
+                                    <h5><i class="fas fa-clock me-2"></i>Recent Activity</h5>
+                                    <button class="btn btn-sm btn-outline-light">View All</button>
+                                </div>
+                                <div class="activity-card-body">
+                                    <div id="recent-attacks" class="activity-list">
+                                        <div class="text-center text-muted py-4">
+                                            <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+                                            <p>Loading recent attacks...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="threat-card animate__animated animate__fadeInRight">
+                                <div class="threat-card-header">
+                                    <h5><i class="fas fa-exclamation-triangle me-2"></i>Threat Analysis</h5>
+                                </div>
+                                <div class="threat-card-body">
+                                    <div class="threat-patterns">
+                                        {% for pattern, count in stats.attack_types.items() %}
+                                        <div class="threat-item">
+                                            <div class="threat-info">
+                                                <span class="threat-name">{{ pattern }}</span>
+                                                <span class="threat-count">{{ count }}</span>
+                                            </div>
+                                            <div class="threat-bar">
+                                                <div class="threat-bar-fill" style="width: {{ (count / stats.total_attacks * 100) if stats.total_attacks > 0 else 0 }}%"></div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="quick-actions-card animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+                                <div class="quick-actions-header">
+                                    <h6><i class="fas fa-bolt me-2"></i>Quick Actions</h6>
+                                </div>
+                                <div class="quick-actions-body">
+                                    <button class="action-btn">
+                                        <i class="fas fa-download"></i>
+                                        <span>Export Data</span>
+                                    </button>
+                                    <button class="action-btn">
+                                        <i class="fas fa-shield-alt"></i>
+                                        <span>Run Scan</span>
+                                    </button>
+                                    <button class="action-btn">
+                                        <i class="fas fa-bell"></i>
+                                        <span>Configure Alerts</span>
+                                    </button>
+                                    <button class="action-btn">
+                                        <i class="fas fa-cog"></i>
+                                        <span>System Settings</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        // Counters animation
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                const increment = target / 100;
+                let current = 0;
+
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        counter.textContent = target;
+                        clearInterval(timer);
+                    } else {
+                        counter.textContent = Math.floor(current);
+                    }
+                }, 20);
+            });
+        }
+
+        // Charts
+        const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+        const attackTypesCtx = document.getElementById('attackTypesChart').getContext('2d');
+        const countriesCtx = document.getElementById('countriesChart').getContext('2d');
+
+        const attackTypesData = {{ stats.attack_types|tojson }};
+        const countriesData = {{ stats.top_countries|tojson }};
+
+        // Timeline Chart (mock data for demo)
+        new Chart(timelineCtx, {
+            type: 'line',
+            data: {
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                datasets: [{
+                    label: 'Attacks',
+                    data: [12, 19, 3, 5, 2, 3],
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'white'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: 'white'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: 'white'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Attack Types Doughnut Chart
+        new Chart(attackTypesCtx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(attackTypesData),
+                datasets: [{
+                    data: Object.values(attackTypesData),
+                    backgroundColor: ['#ff6384', '#36a2eb', '#cc65fe', '#ffce56', '#ff9f40'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: 'white',
+                            padding: 20
+                        }
+                    }
+                }
+            }
+        });
+
+        // Countries Bar Chart
+        new Chart(countriesCtx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(countriesData),
+                datasets: [{
+                    label: 'Attacks',
+                    data: Object.values(countriesData),
+                    backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'white'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: 'white'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: 'white'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Socket.IO
+        const socket = io();
+
+        socket.on('new_attack', function(data) {
+            showNotification(data);
+            updateRecentAttacks(data);
+        });
+
+        function showNotification(attack) {
+            const notificationCount = document.getElementById('notificationCount');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+
+            // Update count
+            notificationCount.textContent = parseInt(notificationCount.textContent) + 1;
+
+            // Add to dropdown
+            const li = document.createElement('li');
+            li.innerHTML = `<a class="dropdown-item" href="#"><small><strong>${attack.ip}</strong> - ${attack.patterns.join(', ')}</small></a>`;
+            notificationDropdown.appendChild(li);
+
+            // Animate
+            notificationCount.classList.add('animate__animated', 'animate__bounce');
+            setTimeout(() => notificationCount.classList.remove('animate__animated', 'animate__bounce'), 1000);
+        }
+
+        function updateRecentAttacks(newAttack) {
+            const container = document.getElementById('recent-attacks');
+            const attackDiv = document.createElement('div');
+            attackDiv.className = 'activity-item animate__animated animate__fadeInRight';
+            attackDiv.innerHTML = `
+                <div class="activity-icon">
+                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                </div>
+                <div class="activity-content">
+                    <div class="activity-title">
+                        <strong class="text-white">${newAttack.ip}</strong>
+                        <small class="text-muted">(${newAttack.geo.country})</small>
+                    </div>
+                    <div class="activity-meta">
+                        ${newAttack.username} • ${newAttack.browser} on ${newAttack.os}
+                    </div>
+                    <div class="activity-time">
+                        ${new Date(newAttack.timestamp).toLocaleString()}
+                    </div>
+                </div>
+                <div class="activity-badges">
+                    ${newAttack.patterns.map(pattern =>
+                        `<span class="badge bg-danger">${pattern}</span>`
+                    ).join('')}
+                </div>
+            `;
+            container.insertBefore(attackDiv, container.firstChild);
+
+            // Keep only last 10
+            while (container.children.length > 10) {
+                container.removeChild(container.lastChild);
+            }
+
+            // Remove loading message
+            const loading = container.querySelector('.text-center');
+            if (loading) loading.remove();
+        }
+
+        // Load initial data
+        fetch('/api/attacks?page=1&per_page=10')
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('recent-attacks');
+                container.innerHTML = '';
+                data.attacks.forEach(attack => updateRecentAttacks(attack));
+                animateCounters();
+            });
+
+        // Initialize counters on load
+        window.addEventListener('load', animateCounters);
+    </script>
+</body>
+</html>

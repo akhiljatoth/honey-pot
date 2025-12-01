@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeypot Settings</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-dark text-light">
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="bg-gradient sidebar">
+            <div class="sidebar-header">
+                <h3 class="text-center text-white"><i class="fas fa-shield-alt me-2"></i>Honeypot</h3>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/logs"><i class="fas fa-list me-2"></i>Logs</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/analytics"><i class="fas fa-chart-bar me-2"></i>Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/network-map"><i class="fas fa-map me-2"></i>Network Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/system-status"><i class="fas fa-server me-2"></i>System</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/api-docs"><i class="fas fa-code me-2"></i>API</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/settings"><i class="fas fa-cog me-2"></i>Settings</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/about"><i class="fas fa-info-circle me-2"></i>About</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="flex-grow-1">
+            <!-- Top Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-light me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h4 class="navbar-brand mb-0">Settings</h4>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-success me-3" id="settings-status">All Settings Saved</span>
+                        <button class="btn btn-outline-primary" id="save-all-settings">
+                            <i class="fas fa-save me-2"></i>Save All
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Settings Content -->
+            <div class="container-fluid p-4">
+                <!-- Appearance Settings -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-palette me-2"></i>Appearance</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="theme-toggle">
+                                            <label class="form-check-label text-white fs-5" for="theme-toggle">
+                                                <i class="fas fa-moon me-2"></i>Dark Mode
+                                            </label>
+                                            <small class="text-muted d-block mt-1">Enable dark theme for better visibility in low light</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="animations-toggle">
+                                            <label class="form-check-label text-white fs-5" for="animations-toggle">
+                                                <i class="fas fa-magic me-2"></i>Enable Animations
+                                            </label>
+                                            <small class="text-muted d-block mt-1">Smooth transitions and animations throughout the interface</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Settings -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-shield-alt me-2"></i>Security Settings</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <label for="rate-limit" class="form-label text-white fw-bold">
+                                            <i class="fas fa-user-shield me-2"></i>Max Attempts per IP
+                                        </label>
+                                        <input type="range" class="form-range" id="rate-limit" min="1" max="20" value="5">
+                                        <div class="d-flex justify-content-between">
+                                            <small class="text-muted">1</small>
+                                            <span class="badge bg-primary" id="rate-limit-value">5</span>
+                                            <small class="text-muted">20</small>
+                                        </div>
+                                        <small class="text-muted">Number of failed login attempts before blocking an IP</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="block-time" class="form-label text-white fw-bold">
+                                            <i class="fas fa-clock me-2"></i>Block Duration (minutes)
+                                        </label>
+                                        <input type="range" class="form-range" id="block-time" min="1" max="60" value="5">
+                                        <div class="d-flex justify-content-between">
+                                            <small class="text-muted">1m</small>
+                                            <span class="badge bg-warning" id="block-time-value">5m</span>
+                                            <small class="text-muted">60m</small>
+                                        </div>
+                                        <small class="text-muted">How long to block an IP after reaching max attempts</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-bell me-2"></i>Notifications</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="email-notifications">
+                                            <label class="form-check-label text-white fs-5" for="email-notifications">
+                                                <i class="fas fa-envelope me-2"></i>Email Alerts
+                                            </label>
+                                            <small class="text-muted d-block mt-1">Receive email notifications for security events</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="email-address" class="form-label text-white fw-bold">
+                                            <i class="fas fa-at me-2"></i>Email Address
+                                        </label>
+                                        <input type="email" id="email-address" class="form-control bg-dark text-white border-secondary" placeholder="your@email.com">
+                                        <small class="text-muted">Where to send security alerts</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Management -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-database me-2"></i>Data Management</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <label for="max-logs" class="form-label text-white fw-bold">
+                                            <i class="fas fa-list-ol me-2"></i>Maximum Stored Logs
+                                        </label>
+                                        <input type="range" class="form-range" id="max-logs" min="100" max="10000" step="100" value="1000">
+                                        <div class="d-flex justify-content-between">
+                                            <small class="text-muted">100</small>
+                                            <span class="badge bg-info" id="max-logs-value">1000</span>
+                                            <small class="text-muted">10000</small>
+                                        </div>
+                                        <small class="text-muted">Maximum number of attack logs to store</small>
+                                    </div>
+                                    <div class="col-md-6 d-flex align-items-end">
+                                        <div class="w-100">
+                                            <button class="btn btn-outline-danger w-100" id="clear-logs">
+                                                <i class="fas fa-trash me-2"></i>Clear All Logs
+                                            </button>
+                                            <small class="text-muted d-block mt-2">Permanently delete all stored attack logs</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Information -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-info-circle me-2"></i>System Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-dark rounded">
+                                            <i class="fas fa-code-branch fa-2x text-primary mb-2"></i>
+                                            <div class="text-muted small">Version</div>
+                                            <div class="text-white fw-bold">2.0.0</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-dark rounded">
+                                            <i class="fab fa-python fa-2x text-warning mb-2"></i>
+                                            <div class="text-muted small">Python</div>
+                                            <div class="text-white fw-bold" id="python-version">3.8+</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-dark rounded">
+                                            <i class="fas fa-flask fa-2x text-success mb-2"></i>
+                                            <div class="text-muted small">Flask</div>
+                                            <div class="text-white fw-bold">2.3.3</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-dark rounded">
+                                            <i class="fas fa-circle fa-2x text-success mb-2"></i>
+                                            <div class="text-muted small">Status</div>
+                                            <div class="text-success fw-bold">Online</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="btn-group me-3">
+                                    <button class="btn btn-primary" id="save-settings">
+                                        <i class="fas fa-save me-2"></i>Save Settings
+                                    </button>
+                                    <button class="btn btn-outline-secondary" id="reset-settings">
+                                        <i class="fas fa-undo me-2"></i>Reset to Defaults
+                                    </button>
+                                </div>
+                                <button class="btn btn-outline-info" id="export-settings">
+                                    <i class="fas fa-download me-2"></i>Export Settings
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="settings-toast" class="toast align-items-center text-white bg-success border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message">Settings saved successfully!</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved settings
+            loadSettings();
+
+            // Range slider updates
+            document.getElementById('rate-limit').addEventListener('input', function() {
+                document.getElementById('rate-limit-value').textContent = this.value;
+            });
+
+            document.getElementById('block-time').addEventListener('input', function() {
+                document.getElementById('block-time-value').textContent = this.value + 'm';
+            });
+
+            document.getElementById('max-logs').addEventListener('input', function() {
+                document.getElementById('max-logs-value').textContent = this.value;
+            });
+
+            // Theme toggle
+            document.getElementById('theme-toggle').addEventListener('change', function() {
+                document.body.classList.toggle('dark-theme', this.checked);
+                saveSetting('darkTheme', this.checked);
+                showToast('Theme updated!', 'success');
+            });
+
+            // Animations toggle
+            document.getElementById('animations-toggle').addEventListener('change', function() {
+                saveSetting('animations', this.checked);
+                showToast('Animation settings updated!', 'success');
+            });
+
+            // Save settings
+            document.getElementById('save-settings').addEventListener('click', function() {
+                saveAllSettings();
+            });
+
+            document.getElementById('save-all-settings').addEventListener('click', function() {
+                saveAllSettings();
+            });
+
+            // Reset settings
+            document.getElementById('reset-settings').addEventListener('click', function() {
+                if (confirm('Are you sure you want to reset all settings to defaults?')) {
+                    localStorage.removeItem('honeypot-settings');
+                    location.reload();
+                }
+            });
+
+            // Export settings
+            document.getElementById('export-settings').addEventListener('click', function() {
+                const settings = JSON.parse(localStorage.getItem('honeypot-settings') || '{}');
+                const dataStr = JSON.stringify(settings, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+
+                const exportFileDefaultName = 'honeypot-settings.json';
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+
+                showToast('Settings exported successfully!', 'success');
+            });
+
+            // Clear logs
+            document.getElementById('clear-logs').addEventListener('click', function() {
+                if (confirm('Are you sure you want to clear all logs? This action cannot be undone.')) {
+                    fetch('/api/clear-logs', { method: 'POST' })
+                        .then(response => response.json())
+                        .then(data => {
+                            showToast(data.message, data.success ? 'success' : 'danger');
+                        })
+                        .catch(() => {
+                            showToast('Error clearing logs', 'danger');
+                        });
+                }
+            });
+        });
+
+        function loadSettings() {
+            const settings = JSON.parse(localStorage.getItem('honeypot-settings') || '{}');
+
+            document.getElementById('rate-limit').value = settings.rateLimit || 5;
+            document.getElementById('rate-limit-value').textContent = settings.rateLimit || 5;
+
+            document.getElementById('block-time').value = settings.blockTime || 5;
+            document.getElementById('block-time-value').textContent = (settings.blockTime || 5) + 'm';
+
+            document.getElementById('email-notifications').checked = settings.emailNotifications || false;
+            document.getElementById('email-address').value = settings.emailAddress || '';
+
+            document.getElementById('max-logs').value = settings.maxLogs || 1000;
+            document.getElementById('max-logs-value').textContent = settings.maxLogs || 1000;
+
+            document.getElementById('theme-toggle').checked = settings.darkTheme || false;
+            document.getElementById('animations-toggle').checked = settings.animations !== false;
+
+            if (settings.darkTheme) {
+                document.body.classList.add('dark-theme');
+            }
+        }
+
+        function saveAllSettings() {
+            const settings = {
+                rateLimit: document.getElementById('rate-limit').value,
+                blockTime: document.getElementById('block-time').value,
+                emailNotifications: document.getElementById('email-notifications').checked,
+                emailAddress: document.getElementById('email-address').value,
+                maxLogs: document.getElementById('max-logs').value,
+                darkTheme: document.getElementById('theme-toggle').checked,
+                animations: document.getElementById('animations-toggle').checked
+            };
+
+            localStorage.setItem('honeypot-settings', JSON.stringify(settings));
+            showToast('All settings saved successfully!', 'success');
+            document.getElementById('settings-status').textContent = 'All Settings Saved';
+            document.getElementById('settings-status').className = 'badge bg-success';
+        }
+
+        function saveSetting(key, value) {
+            const settings = JSON.parse(localStorage.getItem('honeypot-settings') || '{}');
+            settings[key] = value;
+            localStorage.setItem('honeypot-settings', JSON.stringify(settings));
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('settings-toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.textContent = message;
+            toast.className = `toast align-items-center text-white bg-${type} border-0`;
+
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+
+        // Get system info
+        fetch('/api/system-info')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('python-version').textContent = data.python_version || '3.x';
+            })
+            .catch(() => {
+                document.getElementById('python-version').textContent = 'Unknown';
+            });
+    </script>
+</body>
+</html>

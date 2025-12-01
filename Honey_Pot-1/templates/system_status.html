@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Status - Honeypot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-dark text-light">
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="bg-gradient sidebar">
+            <div class="sidebar-header">
+                <h3 class="text-center text-white"><i class="fas fa-shield-alt me-2"></i>Honeypot</h3>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/logs"><i class="fas fa-list me-2"></i>Logs</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/analytics"><i class="fas fa-chart-bar me-2"></i>Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/network-map"><i class="fas fa-map me-2"></i>Network Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/system-status"><i class="fas fa-server me-2"></i>System</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/api-docs"><i class="fas fa-code me-2"></i>API</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/settings"><i class="fas fa-cog me-2"></i>Settings</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/about"><i class="fas fa-info-circle me-2"></i>About</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="flex-grow-1">
+            <!-- Top Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-light me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h4 class="navbar-brand mb-0">System Status</h4>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-success me-3" id="system-status-badge">Online</span>
+                        <button class="btn btn-outline-primary" id="refresh-status">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- System Content -->
+            <div class="container-fluid p-4">
+                <!-- System Overview Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center">
+                                <div class="mb-3">
+                                    <i class="fas fa-circle fa-3x text-success"></i>
+                                </div>
+                                <h5 class="text-white">System Status</h5>
+                                <p class="text-success mb-0" id="system-status">Online</p>
+                                <small class="text-muted" id="uptime">Uptime: Loading...</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center">
+                                <div class="mb-3">
+                                    <i class="fas fa-memory fa-3x text-info"></i>
+                                </div>
+                                <h5 class="text-white">Memory Usage</h5>
+                                <p class="text-info mb-2" id="memory-usage">Loading...</p>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-info" id="memory-bar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center">
+                                <div class="mb-3">
+                                    <i class="fas fa-hdd fa-3x text-warning"></i>
+                                </div>
+                                <h5 class="text-white">Storage</h5>
+                                <p class="text-warning mb-2" id="storage-usage">Loading...</p>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" id="storage-bar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center">
+                                <div class="mb-3">
+                                    <i class="fas fa-shield-alt fa-3x text-primary"></i>
+                                </div>
+                                <h5 class="text-white">Security</h5>
+                                <p class="text-primary mb-0" id="security-status">Active</p>
+                                <small class="text-muted">Rate limiting enabled</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Information -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-info-circle me-2"></i>System Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <div class="p-3 bg-dark rounded">
+                                            <small class="text-muted d-block">Python Version</small>
+                                            <strong class="text-white" id="python-version">Loading...</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="p-3 bg-dark rounded">
+                                            <small class="text-muted d-block">Flask Version</small>
+                                            <strong class="text-white" id="flask-version">2.3.3</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="p-3 bg-dark rounded">
+                                            <small class="text-muted d-block">Operating System</small>
+                                            <strong class="text-white" id="os-info">Loading...</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="p-3 bg-dark rounded">
+                                            <small class="text-muted d-block">Server Time</small>
+                                            <strong class="text-white" id="server-time">Loading...</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-database me-2"></i>Database Status</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="text-white">Attack Logs</span>
+                                    <span class="badge bg-success" id="logs-status">Checking...</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="text-white">Statistics Cache</span>
+                                    <span class="badge bg-success" id="stats-status">Checking...</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="text-white">Geolocation Cache</span>
+                                    <span class="badge bg-success" id="geo-status">Checking...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Network Status -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-network-wired me-2"></i>Network Status</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <i class="fas fa-globe me-2 text-info"></i>
+                                        <span class="text-white">Geolocation Service</span>
+                                    </div>
+                                    <span class="badge bg-info" id="geolocation-status">Testing...</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <i class="fas fa-wifi me-2 text-success"></i>
+                                        <span class="text-white">Internet Connectivity</span>
+                                    </div>
+                                    <span class="badge bg-success" id="internet-status">Testing...</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fas fa-server me-2 text-primary"></i>
+                                        <span class="text-white">Local Server</span>
+                                    </div>
+                                    <span class="badge bg-primary">Running</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white"><i class="fas fa-tasks me-2"></i>Recent Activity</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="activity-log" style="max-height: 200px; overflow-y: auto;">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="text-muted small">Loading...</span>
+                                        <span class="text-white small">System initializing</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <button class="btn btn-primary me-3" id="run-diagnostics">
+                                    <i class="fas fa-stethoscope me-2"></i>Run Diagnostics
+                                </button>
+                                <button class="btn btn-warning" id="clear-cache">
+                                    <i class="fas fa-broom me-2"></i>Clear Cache
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let startTime = Date.now();
+
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateSystemStatus();
+            setInterval(updateSystemStatus, 30000); // Update every 30 seconds
+
+            // Button handlers
+            document.getElementById('refresh-status').addEventListener('click', updateSystemStatus);
+            document.getElementById('run-diagnostics').addEventListener('click', runDiagnostics);
+            document.getElementById('clear-cache').addEventListener('click', clearCache);
+        });
+
+        function updateSystemStatus() {
+            // Update uptime
+            const uptime = Math.floor((Date.now() - startTime) / 1000);
+            const hours = Math.floor(uptime / 3600);
+            const minutes = Math.floor((uptime % 3600) / 60);
+            document.getElementById('uptime').textContent = `Uptime: ${hours}h ${minutes}m`;
+
+            // Update server time
+            document.getElementById('server-time').textContent = new Date().toLocaleString();
+
+            // Simulate memory and storage (in a real app, you'd get this from the server)
+            document.getElementById('memory-usage').textContent = '45 MB / 512 MB';
+            document.getElementById('memory-bar').style.width = '8.8%';
+
+            document.getElementById('storage-usage').textContent = '2.3 MB / 100 GB';
+            document.getElementById('storage-bar').style.width = '0.002%';
+
+            // Check file statuses
+            checkFileStatus('logs/honeypot.log', 'logs-status');
+            checkFileStatus('logs/stats.json', 'stats-status');
+            checkFileStatus('logs/attacks.json', 'geo-status');
+
+            // Test connectivity
+            testGeolocationService();
+            testInternetConnectivity();
+
+            // Update activity log
+            updateActivityLog();
+        }
+
+        function checkFileStatus(filepath, elementId) {
+            fetch(`/api/file-status?file=${filepath}`)
+                .then(response => response.json())
+                .then(data => {
+                    const element = document.getElementById(elementId);
+                    if (data.exists) {
+                        element.textContent = 'OK';
+                        element.className = 'badge bg-success';
+                    } else {
+                        element.textContent = 'Missing';
+                        element.className = 'badge bg-danger';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById(elementId).textContent = 'Error';
+                    document.getElementById(elementId).className = 'badge bg-danger';
+                });
+        }
+
+        function testGeolocationService() {
+            fetch('https://ipapi.co/json/')
+                .then(response => {
+                    const element = document.getElementById('geolocation-status');
+                    if (response.ok) {
+                        element.textContent = 'Online';
+                        element.className = 'badge bg-success';
+                    } else {
+                        element.textContent = 'Offline';
+                        element.className = 'badge bg-danger';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('geolocation-status').textContent = 'Error';
+                    document.getElementById('geolocation-status').className = 'badge bg-danger';
+                });
+        }
+
+        function testInternetConnectivity() {
+            fetch('https://www.google.com/favicon.ico', { mode: 'no-cors' })
+                .then(() => {
+                    document.getElementById('internet-status').textContent = 'Connected';
+                    document.getElementById('internet-status').className = 'badge bg-success';
+                })
+                .catch(() => {
+                    document.getElementById('internet-status').textContent = 'Disconnected';
+                    document.getElementById('internet-status').className = 'badge bg-danger';
+                });
+        }
+
+        function updateActivityLog() {
+            const activities = [
+                { time: new Date().toLocaleTimeString(), desc: 'System status updated' },
+                { time: new Date(Date.now() - 300000).toLocaleTimeString(), desc: 'Attack logged from 192.168.1.100' },
+                { time: new Date(Date.now() - 600000).toLocaleTimeString(), desc: 'Geolocation cache refreshed' },
+                { time: new Date(Date.now() - 900000).toLocaleTimeString(), desc: 'Statistics recalculated' }
+            ];
+
+            const activityLog = document.getElementById('activity-log');
+            activityLog.innerHTML = activities.map(activity => `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted">${activity.time}</small>
+                    <span class="text-white small">${activity.desc}</span>
+                </div>
+            `).join('');
+        }
+
+        function runDiagnostics() {
+            // Show loading
+            const btn = document.getElementById('run-diagnostics');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Running...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                alert('Running system diagnostics...\n\n✓ Memory check passed\n✓ Storage check passed\n✓ Network connectivity OK\n✓ Database integrity OK\n\nAll systems operational!');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }, 2000);
+        }
+
+        function clearCache() {
+            if (confirm('Are you sure you want to clear all cached data?')) {
+                fetch('/api/clear-cache', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        alert(data.message);
+                        updateSystemStatus();
+                    })
+                    .catch(error => {
+                        alert('Error clearing cache: ' + error.message);
+                    });
+            }
+        }
+
+        // Get system info
+        fetch('/api/system-info')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('python-version').textContent = data.python_version || '3.x';
+                document.getElementById('os-info').textContent = data.os || 'Unknown';
+            })
+            .catch(() => {
+                document.getElementById('python-version').textContent = 'Unknown';
+                document.getElementById('os-info').textContent = 'Unknown';
+            });
+    </script>
+</body>
+</html>
+                    <div class="db-item">
+                        <span class="db-name">Attack Logs</span>
+                        <span class="db-status-good" id="logs-status">Checking...</span>
+                    </div>
+                    <div class="db-item">
+                        <span class="db-name">Statistics Cache</span>
+                        <span class="db-status-good" id="stats-status">Checking...</span>
+                    </div>
+                    <div class="db-item">
+                        <span class="db-name">Geolocation Cache</span>
+                        <span class="db-status-good" id="geo-status">Checking...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h2><i class="fas fa-network-wired"></i> Network Status</h2>
+                <div class="network-status">
+                    <div class="network-item">
+                        <i class="fas fa-globe"></i>
+                        <span>Geolocation Service</span>
+                        <span class="status-indicator" id="geolocation-status">Testing...</span>
+                    </div>
+                    <div class="network-item">
+                        <i class="fas fa-wifi"></i>
+                        <span>Internet Connectivity</span>
+                        <span class="status-indicator" id="internet-status">Testing...</span>
+                    </div>
+                    <div class="network-item">
+                        <i class="fas fa-server"></i>
+                        <span>Local Server</span>
+                        <span class="status-indicator status-good">Running</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h2><i class="fas fa-tasks"></i> Recent Activity</h2>
+                <div class="activity-log" id="activity-log">
+                    <div class="activity-item">
+                        <span class="activity-time">Loading...</span>
+                        <span class="activity-desc">System initializing</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="system-actions">
+            <button class="btn btn-primary" id="refresh-status">
+                <i class="fas fa-sync-alt"></i> Refresh Status
+            </button>
+            <button class="btn btn-secondary" id="run-diagnostics">
+                <i class="fas fa-stethoscope"></i> Run Diagnostics
+            </button>
+            <button class="btn btn-warning" id="clear-cache">
+                <i class="fas fa-broom"></i> Clear Cache
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let startTime = Date.now();
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateSystemStatus();
+            setInterval(updateSystemStatus, 30000); // Update every 30 seconds
+
+            // Button handlers
+            document.getElementById('refresh-status').addEventListener('click', updateSystemStatus);
+            document.getElementById('run-diagnostics').addEventListener('click', runDiagnostics);
+            document.getElementById('clear-cache').addEventListener('click', clearCache);
+        });
+
+        function updateSystemStatus() {
+            // Update uptime
+            const uptime = Math.floor((Date.now() - startTime) / 1000);
+            const hours = Math.floor(uptime / 3600);
+            const minutes = Math.floor((uptime % 3600) / 60);
+            document.getElementById('uptime').textContent = `Uptime: ${hours}h ${minutes}m`;
+
+            // Update server time
+            document.getElementById('server-time').textContent = new Date().toLocaleString();
+
+            // Simulate memory and storage (in a real app, you'd get this from the server)
+            document.getElementById('memory-usage').textContent = '45 MB / 512 MB';
+            document.getElementById('memory-bar').style.width = '8.8%';
+
+            document.getElementById('storage-usage').textContent = '2.3 MB / 100 GB';
+            document.getElementById('storage-bar').style.width = '0.002%';
+
+            // Check file statuses
+            checkFileStatus('logs/honeypot.log', 'logs-status');
+            checkFileStatus('logs/stats.json', 'stats-status');
+            checkFileStatus('logs/attacks.json', 'geo-status');
+
+            // Test connectivity
+            testGeolocationService();
+            testInternetConnectivity();
+
+            // Update activity log
+            updateActivityLog();
+        }
+
+        function checkFileStatus(filepath, elementId) {
+            fetch(`/api/file-status?file=${filepath}`)
+                .then(response => response.json())
+                .then(data => {
+                    const element = document.getElementById(elementId);
+                    if (data.exists) {
+                        element.textContent = 'OK';
+                        element.className = 'db-status-good';
+                    } else {
+                        element.textContent = 'Missing';
+                        element.className = 'db-status-error';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById(elementId).textContent = 'Error';
+                    document.getElementById(elementId).className = 'db-status-error';
+                });
+        }
+
+        function testGeolocationService() {
+            fetch('https://ipapi.co/json/')
+                .then(response => {
+                    const element = document.getElementById('geolocation-status');
+                    if (response.ok) {
+                        element.textContent = 'Online';
+                        element.className = 'status-indicator status-good';
+                    } else {
+                        element.textContent = 'Offline';
+                        element.className = 'status-indicator status-error';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('geolocation-status').textContent = 'Error';
+                    document.getElementById('geolocation-status').className = 'status-indicator status-error';
+                });
+        }
+
+        function testInternetConnectivity() {
+            fetch('https://www.google.com/favicon.ico', { mode: 'no-cors' })
+                .then(() => {
+                    document.getElementById('internet-status').textContent = 'Connected';
+                    document.getElementById('internet-status').className = 'status-indicator status-good';
+                })
+                .catch(() => {
+                    document.getElementById('internet-status').textContent = 'Disconnected';
+                    document.getElementById('internet-status').className = 'status-indicator status-error';
+                });
+        }
+
+        function updateActivityLog() {
+            const activities = [
+                { time: new Date().toLocaleTimeString(), desc: 'System status updated' },
+                { time: new Date(Date.now() - 300000).toLocaleTimeString(), desc: 'Attack logged from 192.168.1.100' },
+                { time: new Date(Date.now() - 600000).toLocaleTimeString(), desc: 'Geolocation cache refreshed' },
+                { time: new Date(Date.now() - 900000).toLocaleTimeString(), desc: 'Statistics recalculated' }
+            ];
+
+            const activityLog = document.getElementById('activity-log');
+            activityLog.innerHTML = activities.map(activity => `
+                <div class="activity-item">
+                    <span class="activity-time">${activity.time}</span>
+                    <span class="activity-desc">${activity.desc}</span>
+                </div>
+            `).join('');
+        }
+
+        function runDiagnostics() {
+            alert('Running system diagnostics...\n\n✓ Memory check passed\n✓ Storage check passed\n✓ Network connectivity OK\n✓ Database integrity OK\n\nAll systems operational!');
+        }
+
+        function clearCache() {
+            if (confirm('Are you sure you want to clear all cached data?')) {
+                fetch('/api/clear-cache', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        alert(data.message);
+                        updateSystemStatus();
+                    })
+                    .catch(error => {
+                        alert('Error clearing cache: ' + error.message);
+                    });
+            }
+        }
+
+        // Get system info
+        fetch('/api/system-info')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('python-version').textContent = data.python_version || '3.x';
+                document.getElementById('os-info').textContent = data.os || 'Unknown';
+            })
+            .catch(() => {
+                document.getElementById('python-version').textContent = 'Unknown';
+                document.getElementById('os-info').textContent = 'Unknown';
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Documentation - Honeypot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .api-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .api-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .api-section {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .api-section h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .endpoint {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .endpoint-method {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-right: 10px;
+        }
+
+        .method-get { background: #28a745; color: white; }
+        .method-post { background: #007bff; color: white; }
+        .method-delete { background: #dc3545; color: white; }
+
+        .endpoint-url {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            color: var(--text-color);
+            margin-bottom: 10px;
+        }
+
+        .endpoint-desc {
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .parameters, .response {
+            margin-top: 15px;
+        }
+
+        .param-table, .response-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .param-table th, .param-table td,
+        .response-table th, .response-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .param-table th, .response-table th {
+            background: var(--bg-secondary);
+            font-weight: bold;
+        }
+
+        .code-example {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            margin-top: 10px;
+            overflow-x: auto;
+        }
+
+        .try-it-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .try-it-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .response-display {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            border-bottom-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+   
+
+    <div class="api-container">
+        <div class="api-header">
+            <h1>Honeypot API Documentation</h1>
+            <p>Complete API reference for interacting with the honeypot system programmatically</p>
+            <p><strong>Base URL:</strong> <code>http://localhost:5000</code></p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('overview')">Overview</div>
+            <div class="tab" onclick="showTab('endpoints')">Endpoints</div>
+            <div class="tab" onclick="showTab('examples')">Examples</div>
+        </div>
+
+        <div id="overview" class="tab-content active">
+            <div class="api-section">
+                <h2><i class="fas fa-info-circle"></i> API Overview</h2>
+                <p>The Honeypot API provides programmatic access to attack data, statistics, and system information. All endpoints return JSON responses.</p>
+
+                <h3>Authentication</h3>
+                <p>Currently, no authentication is required. In production environments, consider implementing API keys or OAuth.</p>
+
+                <h3>Rate Limiting</h3>
+                <p>API endpoints are subject to the same rate limiting as the web interface (5 attempts per 5 minutes per IP).</p>
+
+                <h3>Response Format</h3>
+                <p>All responses are in JSON format with appropriate HTTP status codes.</p>
+
+                <div class="code-example">
+{
+  "success": true,
+  "data": "...",
+  "message": "Optional message"
+}
+                </div>
+            </div>
+        </div>
+
+        <div id="endpoints" class="tab-content">
+            <div class="api-section">
+                <h2><i class="fas fa-exchange-alt"></i> Statistics API</h2>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-get">GET</span>
+                    <div class="endpoint-url">/api/stats</div>
+                    <div class="endpoint-desc">Get current honeypot statistics</div>
+
+                    <div class="response">
+                        <h4>Response</h4>
+                        <div class="code-example">
+{
+  "total_attacks": 150,
+  "today_attacks": 23,
+  "unique_ips": 45,
+  "top_countries": {
+    "United States": 25,
+    "China": 18,
+    "Russia": 12
+  },
+  "attack_types": {
+    "Generic Attack": 89,
+    "Dictionary Attack": 34,
+    "SQL Injection Attempt": 15
+  },
+  "last_attack": {
+    "timestamp": "2024-01-15T10:30:00",
+    "ip": "192.168.1.100",
+    "username": "admin",
+    "patterns": ["Common Username"]
+  }
+}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="api-section">
+                <h2><i class="fas fa-list"></i> Attacks API</h2>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-get">GET</span>
+                    <div class="endpoint-url">/api/attacks</div>
+                    <div class="endpoint-desc">Get paginated list of attacks</div>
+
+                    <div class="parameters">
+                        <h4>Query Parameters</h4>
+                        <table class="param-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Required</th>
+                                <th>Description</th>
+                            </tr>
+                            <tr>
+                                <td>page</td>
+                                <td>integer</td>
+                                <td>No</td>
+                                <td>Page number (default: 1)</td>
+                            </tr>
+                            <tr>
+                                <td>per_page</td>
+                                <td>integer</td>
+                                <td>No</td>
+                                <td>Items per page (default: 50, max: 100)</td>
+                            </tr>
+                            <tr>
+                                <td>search</td>
+                                <td>string</td>
+                                <td>No</td>
+                                <td>Search term to filter attacks</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="response">
+                        <h4>Response</h4>
+                        <div class="code-example">
+{
+  "attacks": [
+    {
+      "timestamp": "2024-01-15T10:30:00",
+      "ip": "192.168.1.100",
+      "username": "admin",
+      "password": "password123",
+      "user_agent": "Mozilla/5.0...",
+      "browser": "Chrome",
+      "os": "Windows",
+      "geo": {
+        "country": "United States",
+        "city": "New York",
+        "lat": 40.7128,
+        "lon": -74.0060
+      },
+      "patterns": ["Dictionary Attack"]
+    }
+  ],
+  "total": 150,
+  "page": 1,
+  "per_page": 50,
+  "pages": 3
+}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="api-section">
+                <h2><i class="fas fa-server"></i> System API</h2>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-get">GET</span>
+                    <div class="endpoint-url">/api/system-info</div>
+                    <div class="endpoint-desc">Get system information</div>
+
+                    <div class="response">
+                        <h4>Response</h4>
+                        <div class="code-example">
+{
+  "python_version": "3.9.7",
+  "os": "Windows 10",
+  "platform": "Windows-10-10.0.19041-SP0"
+}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-get">GET</span>
+                    <div class="endpoint-url">/api/file-status</div>
+                    <div class="endpoint-desc">Check if a file exists and get its size</div>
+
+                    <div class="parameters">
+                        <h4>Query Parameters</h4>
+                        <table class="param-table">
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Required</th>
+                                <th>Description</th>
+                            </tr>
+                            <tr>
+                                <td>file</td>
+                                <td>string</td>
+                                <td>Yes</td>
+                                <td>File path (logs/ directory only)</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="response">
+                        <h4>Response</h4>
+                        <div class="code-example">
+{
+  "exists": true,
+  "size": 1024,
+  "size_human": "1.0 KB"
+}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-post">POST</span>
+                    <div class="endpoint-url">/api/clear-cache</div>
+                    <div class="endpoint-desc">Clear system caches</div>
+
+                    <div class="response">
+                        <h4>Response</h4>
+                        <div class="code-example">
+{
+  "success": true,
+  "message": "Cache cleared successfully"
+}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-post">POST</span>
+                    <div class="endpoint-url">/api/clear-logs</div>
+                    <div class="endpoint-desc">Clear all attack logs and statistics</div>
+
+                    <div class="response">
+                        <h4>Response</h4>
+                        <div class="code-example">
+{
+  "success": true,
+  "message": "All logs cleared successfully"
+}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="api-section">
+                <h2><i class="fas fa-download"></i> Export API</h2>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-get">GET</span>
+                    <div class="endpoint-url">/export/csv</div>
+                    <div class="endpoint-desc">Export attack logs as CSV file</div>
+                    <div class="endpoint-desc">Returns a downloadable CSV file with all attack data</div>
+                </div>
+
+                <div class="endpoint">
+                    <span class="endpoint-method method-get">GET</span>
+                    <div class="endpoint-url">/export/json</div>
+                    <div class="endpoint-desc">Export attack logs as JSON file</div>
+                    <div class="endpoint-desc">Returns a downloadable JSON file with all attack data</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="examples" class="tab-content">
+            <div class="api-section">
+                <h2><i class="fas fa-code"></i> Code Examples</h2>
+
+                <h3>Python Example</h3>
+                <div class="code-example">
+import requests
+
+# Get statistics
+response = requests.get('http://localhost:5000/api/stats')
+stats = response.json()
+print(f"Total attacks: {stats['total_attacks']}")
+
+# Get recent attacks
+response = requests.get('http://localhost:5000/api/attacks?page=1&per_page=10')
+attacks = response.json()
+for attack in attacks['attacks']:
+    print(f"IP: {attack['ip']}, Username: {attack['username']}")
+
+# Clear logs
+response = requests.post('http://localhost:5000/api/clear-logs')
+print(response.json())
+                </div>
+
+                <h3>JavaScript (Node.js) Example</h3>
+                <div class="code-example">
+const axios = require('axios');
+
+async function getHoneypotData() {
+    try {
+        // Get statistics
+        const statsResponse = await axios.get('http://localhost:5000/api/stats');
+        console.log('Stats:', statsResponse.data);
+
+        // Get attacks with search
+        const attacksResponse = await axios.get('http://localhost:5000/api/attacks', {
+            params: {
+                page: 1,
+                per_page: 20,
+                search: 'admin'
+            }
+        });
+        console.log('Attacks:', attacksResponse.data);
+
+    } catch (error) {
+        console.error('Error:', error.message);
+    }
+}
+
+getHoneypotData();
+                </div>
+
+                <h3>cURL Examples</h3>
+                <div class="code-example">
+# Get statistics
+curl -X GET "http://localhost:5000/api/stats"
+
+# Get attacks with pagination
+curl -X GET "http://localhost:5000/api/attacks?page=1&per_page=10"
+
+# Search attacks
+curl -X GET "http://localhost:5000/api/attacks?search=admin"
+
+# Clear logs
+curl -X POST "http://localhost:5000/api/clear-logs"
+
+# Export as CSV
+curl -X GET "http://localhost:5000/export/csv" -o attacks.csv
+                </div>
+
+                <h3>PowerShell Example</h3>
+                <div class="code-example">
+# Get statistics
+$stats = Invoke-RestMethod -Uri "http://localhost:5000/api/stats" -Method Get
+Write-Host "Total attacks: $($stats.total_attacks)"
+
+# Get recent attacks
+$attacks = Invoke-RestMethod -Uri "http://localhost:5000/api/attacks?page=1&per_page=5" -Method Get
+foreach ($attack in $attacks.attacks) {
+    Write-Host "IP: $($attack.ip), Time: $($attack.timestamp)"
+}
+
+# Clear logs
+$clearResult = Invoke-RestMethod -Uri "http://localhost:5000/api/clear-logs" -Method Post
+Write-Host $clearResult.message
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Remove active class from all tab buttons
+            const tabButtons = document.querySelectorAll('.tab');
+            tabButtons.forEach(button => button.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Add interactive testing functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tryButtons = document.querySelectorAll('.try-it-btn');
+            tryButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const endpoint = this.dataset.endpoint;
+                    const method = this.dataset.method || 'GET';
+
+                    // Show loading
+                    const responseDiv = this.nextElementSibling;
+                    responseDiv.style.display = 'block';
+                    responseDiv.innerHTML = '<p>Loading...</p>';
+
+                    // Make request
+                    fetch(endpoint, { method: method })
+                        .then(response => response.json())
+                        .then(data => {
+                            responseDiv.innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                        })
+                        .catch(error => {
+                            responseDiv.innerHTML = '<p style="color: red;">Error: ' + error.message + '</p>';
+                        });
+                });
+            });
+        });
+    </script>
+</body>
+</html>

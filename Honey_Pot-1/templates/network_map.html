@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Map - Honeypot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-light">
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="bg-gradient sidebar">
+            <div class="sidebar-header">
+                <h3 class="text-center text-white"><i class="fas fa-shield-alt me-2"></i>Honeypot</h3>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/logs"><i class="fas fa-list me-2"></i>Logs</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/analytics"><i class="fas fa-chart-bar me-2"></i>Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/network-map"><i class="fas fa-map me-2"></i>Network Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/system-status"><i class="fas fa-server me-2"></i>System</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/api-docs"><i class="fas fa-code me-2"></i>API</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/settings"><i class="fas fa-cog me-2"></i>Settings</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/about"><i class="fas fa-info-circle me-2"></i>About</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="flex-grow-1">
+            <!-- Top Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-light me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h4 class="navbar-brand mb-0">Network Map</h4>
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <small class="text-muted">Last Update:</small>
+                            <span class="badge bg-info" id="last-update">Loading...</span>
+                        </div>
+                        <button class="btn btn-outline-primary" id="refresh-map">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Network Map Content -->
+            <div class="container-fluid p-4">
+                <!-- Statistics Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-globe fa-2x text-primary"></i>
+                                </div>
+                                <h6 class="text-white">Countries</h6>
+                                <h4 class="text-primary" id="total-countries">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-map-marker-alt fa-2x text-danger"></i>
+                                </div>
+                                <h6 class="text-white">Total Attacks</h6>
+                                <h4 class="text-danger" id="total-attacks">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-crosshairs fa-2x text-warning"></i>
+                                </div>
+                                <h6 class="text-white">Active Threats</h6>
+                                <h4 class="text-warning" id="active-threats">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-shield-alt fa-2x text-success"></i>
+                                </div>
+                                <h6 class="text-white">Blocked IPs</h6>
+                                <h4 class="text-success" id="blocked-ips">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Controls -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body">
+                                <div class="row g-3 align-items-center">
+                                    <div class="col-md-3">
+                                        <label for="time-filter" class="form-label text-white fw-bold">
+                                            <i class="fas fa-clock me-2"></i>Time Range
+                                        </label>
+                                        <select id="time-filter" class="form-select bg-dark text-white border-secondary">
+                                            <option value="all">All Time</option>
+                                            <option value="1h">Last Hour</option>
+                                            <option value="24h">Last 24 Hours</option>
+                                            <option value="7d">Last 7 Days</option>
+                                            <option value="30d">Last 30 Days</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="attack-type-filter" class="form-label text-white fw-bold">
+                                            <i class="fas fa-filter me-2"></i>Attack Type
+                                        </label>
+                                        <select id="attack-type-filter" class="form-select bg-dark text-white border-secondary">
+                                            <option value="all">All Types</option>
+                                            <option value="sql">SQL Injection</option>
+                                            <option value="xss">XSS Attacks</option>
+                                            <option value="brute">Brute Force</option>
+                                            <option value="bot">Bot Activity</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white fw-bold">
+                                            <i class="fas fa-layer-group me-2"></i>Map Style
+                                        </label>
+                                        <div class="btn-group w-100">
+                                            <input type="radio" class="btn-check" name="map-style" id="dark-style" checked>
+                                            <label class="btn btn-outline-secondary" for="dark-style">Dark</label>
+                                            <input type="radio" class="btn-check" name="map-style" id="satellite-style">
+                                            <label class="btn btn-outline-secondary" for="satellite-style">Satellite</label>
+                                            <input type="radio" class="btn-check" name="map-style" id="streets-style">
+                                            <label class="btn btn-outline-secondary" for="streets-style">Streets</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-end">
+                                        <label class="form-label text-white fw-bold d-block">&nbsp;</label>
+                                        <div class="btn-group">
+                                            <button class="btn btn-outline-info" id="fit-bounds">
+                                                <i class="fas fa-expand me-2"></i>Fit View
+                                            </button>
+                                            <button class="btn btn-outline-warning" id="toggle-heatmap">
+                                                <i class="fas fa-fire me-2"></i>Heatmap
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="row g-4">
+                    <div class="col-md-9">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body p-0">
+                                <div id="map" class="map-modern"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <!-- Legend -->
+                        <div class="card bg-glass border-0 shadow-lg mb-4">
+                            <div class="card-header bg-transparent border-0">
+                                <h6 class="card-title text-white mb-0"><i class="fas fa-palette me-2"></i>Attack Intensity</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="legend-item d-flex align-items-center mb-2">
+                                    <div class="legend-color me-2" style="background: #00ff00; width: 20px; height: 20px; border-radius: 50%;"></div>
+                                    <span class="text-white small">Low (1-5 attacks)</span>
+                                </div>
+                                <div class="legend-item d-flex align-items-center mb-2">
+                                    <div class="legend-color me-2" style="background: #ffff00; width: 20px; height: 20px; border-radius: 50%;"></div>
+                                    <span class="text-white small">Medium (6-20 attacks)</span>
+                                </div>
+                                <div class="legend-item d-flex align-items-center mb-2">
+                                    <div class="legend-color me-2" style="background: #ff8000; width: 20px; height: 20px; border-radius: 50%;"></div>
+                                    <span class="text-white small">High (21-50 attacks)</span>
+                                </div>
+                                <div class="legend-item d-flex align-items-center">
+                                    <div class="legend-color me-2" style="background: #ff0000; width: 20px; height: 20px; border-radius: 50%;"></div>
+                                    <span class="text-white small">Critical (50+ attacks)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Top Countries -->
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h6 class="card-title text-white mb-0"><i class="fas fa-trophy me-2"></i>Top Countries</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="top-countries-list">
+                                    <div class="text-center text-muted">Loading...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attack Details Modal -->
+    <div class="modal fade" id="attackDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Attack Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="attack-details-content">
+                    <!-- Details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // You'll need to add your Mapbox access token
+        mapboxgl.accessToken = 'pk.eyJ1IjoiZXhhbXBsZSIsImEiOiJjbGV4YW1wbGUifQ.example';
+
+        let map;
+        let markers = [];
+        let heatmapLayer = null;
+
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMap();
+            loadAttackData();
+
+            // Event listeners
+            document.getElementById('refresh-map').addEventListener('click', loadAttackData);
+            document.getElementById('time-filter').addEventListener('change', loadAttackData);
+            document.getElementById('attack-type-filter').addEventListener('change', loadAttackData);
+            document.getElementById('fit-bounds').addEventListener('click', fitMapToBounds);
+            document.getElementById('toggle-heatmap').addEventListener('click', toggleHeatmap);
+
+            // Map style radio buttons
+            document.querySelectorAll('input[name="map-style"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    changeMapStyle(this.id);
+                });
+            });
+        });
+
+        function initializeMap() {
+            map = new mapboxgl.Map({
+                container: 'map',
+                style: 'mapbox://styles/mapbox/dark-v11',
+                center: [0, 20],
+                zoom: 2
+            });
+
+            map.on('load', function() {
+                console.log('Map loaded successfully');
+                // Add navigation control
+                map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+            });
+        }
+
+        function loadAttackData() {
+            const timeFilter = document.getElementById('time-filter').value;
+            const attackType = document.getElementById('attack-type-filter').value;
+
+            let url = '/api/attacks?per_page=1000';
+            if (timeFilter !== 'all') {
+                url += `&time_filter=${timeFilter}`;
+            }
+            if (attackType !== 'all') {
+                url += `&attack_type=${attackType}`;
+            }
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    updateMapStats(data.attacks);
+                    plotAttacksOnMap(data.attacks);
+                    updateTopCountries(data.attacks);
+                })
+                .catch(error => {
+                    console.error('Error loading attack data:', error);
+                    showFallbackMap();
+                });
+        }
+
+        function updateMapStats(attacks) {
+            const countries = [...new Set(attacks.map(a => a.geo.country))].filter(c => c !== 'Unknown');
+            document.getElementById('total-countries').textContent = countries.length;
+            document.getElementById('total-attacks').textContent = attacks.length;
+            document.getElementById('active-threats').textContent = attacks.filter(a => new Date(a.timestamp) > new Date(Date.now() - 3600000)).length;
+            document.getElementById('blocked-ips').textContent = new Set(attacks.map(a => a.ip)).size;
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+        }
+
+        function plotAttacksOnMap(attacks) {
+            // Clear existing markers
+            markers.forEach(marker => marker.remove());
+            markers = [];
+
+            // Group attacks by location
+            const locationGroups = {};
+            attacks.forEach(attack => {
+                const key = `${attack.geo.lat},${attack.geo.lon}`;
+                if (!locationGroups[key]) {
+                    locationGroups[key] = {
+                        lat: attack.geo.lat,
+                        lon: attack.geo.lon,
+                        country: attack.geo.country,
+                        city: attack.geo.city,
+                        attacks: []
+                    };
+                }
+                locationGroups[key].attacks.push(attack);
+            });
+
+            // Create markers for each location
+            Object.values(locationGroups).forEach(location => {
+                if (location.lat !== 0 && location.lon !== 0) {
+                    const attackCount = location.attacks.length;
+                    const color = getIntensityColor(attackCount);
+                    const size = Math.min(30, 15 + attackCount * 0.5);
+
+                    // Create marker element
+                    const markerElement = document.createElement('div');
+                    markerElement.className = 'attack-marker-modern';
+                    markerElement.style.backgroundColor = color;
+                    markerElement.style.width = size + 'px';
+                    markerElement.style.height = size + 'px';
+                    markerElement.style.borderRadius = '50%';
+                    markerElement.style.border = '3px solid white';
+                    markerElement.style.boxShadow = '0 4px 8px rgba(0,0,0,0.5)';
+                    markerElement.style.cursor = 'pointer';
+                    markerElement.title = `${location.city}, ${location.country}\n${attackCount} attacks`;
+
+                    // Add pulse animation for high threat locations
+                    if (attackCount > 20) {
+                        markerElement.style.animation = 'pulse 2s infinite';
+                    }
+
+                    // Add click handler
+                    markerElement.addEventListener('click', () => {
+                        showLocationDetails(location);
+                    });
+
+                    // Create marker
+                    const marker = new mapboxgl.Marker(markerElement)
+                        .setLngLat([location.lon, location.lat])
+                        .addTo(map);
+
+                    markers.push(marker);
+                }
+            });
+        }
+
+        function getIntensityColor(count) {
+            if (count <= 5) return '#00ff00';
+            if (count <= 20) return '#ffff00';
+            if (count <= 50) return '#ff8000';
+            return '#ff0000';
+        }
+
+        function showLocationDetails(location) {
+            const modal = new bootstrap.Modal(document.getElementById('attackDetailsModal'));
+            const content = document.getElementById('attack-details-content');
+
+            const attackTypes = location.attacks.reduce((acc, attack) => {
+                attack.patterns.forEach(pattern => {
+                    acc[pattern] = (acc[pattern] || 0) + 1;
+                });
+                return acc;
+            }, {});
+
+            content.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-primary"><i class="fas fa-map-marker-alt me-2"></i>Location</h6>
+                        <p class="mb-1"><strong>${location.city}, ${location.country}</strong></p>
+                        <p class="text-muted small">Lat: ${location.lat.toFixed(4)}, Lon: ${location.lon.toFixed(4)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Threat Level</h6>
+                        <p class="mb-1"><span class="badge bg-${location.attacks.length > 50 ? 'danger' : location.attacks.length > 20 ? 'warning' : 'success'}">${location.attacks.length > 50 ? 'Critical' : location.attacks.length > 20 ? 'High' : 'Medium'}</span></p>
+                        <p class="text-muted small">${location.attacks.length} total attacks</p>
+                    </div>
+                </div>
+                <hr class="my-3">
+                <h6 class="text-info"><i class="fas fa-chart-bar me-2"></i>Attack Breakdown</h6>
+                <div class="row g-2">
+                    ${Object.entries(attackTypes).map(([type, count]) => `
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center p-2 bg-dark rounded">
+                                <span class="text-white small">${type}</span>
+                                <span class="badge bg-secondary">${count}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                <hr class="my-3">
+                <h6 class="text-success"><i class="fas fa-clock me-2"></i>Recent Activity</h6>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    ${location.attacks.slice(-5).reverse().map(attack => `
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-dark rounded">
+                            <div>
+                                <small class="text-muted">${new Date(attack.timestamp).toLocaleString()}</small>
+                                <br>
+                                <code class="text-info small">${attack.username}</code>
+                            </div>
+                            <span class="badge bg-danger small">${attack.patterns.join(', ')}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            modal.show();
+        }
+
+        function updateTopCountries(attacks) {
+            const countryCounts = attacks.reduce((acc, attack) => {
+                const country = attack.geo.country;
+                if (country !== 'Unknown') {
+                    acc[country] = (acc[country] || 0) + 1;
+                }
+                return acc;
+            }, {});
+
+            const topCountries = Object.entries(countryCounts)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+
+            const listElement = document.getElementById('top-countries-list');
+            listElement.innerHTML = topCountries.map(([country, count], index) => `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-primary me-2">${index + 1}</span>
+                        <span class="text-white">${country}</span>
+                    </div>
+                    <span class="badge bg-danger">${count}</span>
+                </div>
+            `).join('');
+        }
+
+        function fitMapToBounds() {
+            if (markers.length > 0) {
+                const bounds = new mapboxgl.LngLatBounds();
+                markers.forEach(marker => {
+                    bounds.extend(marker.getLngLat());
+                });
+                map.fitBounds(bounds, { padding: 50 });
+            }
+        }
+
+        function toggleHeatmap() {
+            // This would require additional Mapbox GL JS plugins for heatmap
+            alert('Heatmap feature requires additional Mapbox plugins. This is a placeholder for future implementation.');
+        }
+
+        function changeMapStyle(styleId) {
+            let style;
+            switch(styleId) {
+                case 'satellite-style':
+                    style = 'mapbox://styles/mapbox/satellite-v9';
+                    break;
+                case 'streets-style':
+                    style = 'mapbox://styles/mapbox/streets-v11';
+                    break;
+                default:
+                    style = 'mapbox://styles/mapbox/dark-v11';
+            }
+            map.setStyle(style);
+        }
+
+        function showFallbackMap() {
+            const mapDiv = document.getElementById('map');
+            mapDiv.innerHTML = `
+                <div class="d-flex justify-content-center align-items-center h-100 bg-dark text-white">
+                    <div class="text-center">
+                        <i class="fas fa-map fa-4x text-muted mb-3"></i>
+                        <h4>Network Map</h4>
+                        <p class="text-muted">Interactive map requires Mapbox API key</p>
+                        <p class="small">Add your Mapbox token to enable global attack visualization</p>
+                        <button class="btn btn-outline-primary mt-3" onclick="location.reload()">
+                            <i class="fas fa-refresh me-2"></i>Retry
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Add CSS animation for pulse effect
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.2); opacity: 0.7; }
+                100% { transform: scale(1); opacity: 1; }
+            }
+            .map-modern {
+                height: 600px;
+                border-radius: 15px;
+                overflow: hidden;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
+
+            map.on('load', function() {
+                console.log('Map loaded successfully');
+            });
+        }
+
+        function loadAttackData() {
+            fetch('/api/attacks?per_page=1000')
+                .then(response => response.json())
+                .then(data => {
+                    updateMapStats(data.attacks);
+                    plotAttacksOnMap(data.attacks);
+                })
+                .catch(error => {
+                    console.error('Error loading attack data:', error);
+                    showFallbackMap();
+                });
+        }
+
+        function updateMapStats(attacks) {
+            const countries = [...new Set(attacks.map(a => a.geo.country))].filter(c => c !== 'Unknown');
+            document.getElementById('total-countries').textContent = `${countries.length} Countries`;
+            document.getElementById('total-attacks').textContent = `${attacks.length} Attacks`;
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+        }
+
+        function plotAttacksOnMap(attacks) {
+            // Clear existing markers
+            markers.forEach(marker => marker.remove());
+            markers = [];
+
+            // Group attacks by location
+            const locationGroups = {};
+            attacks.forEach(attack => {
+                const key = `${attack.geo.lat},${attack.geo.lon}`;
+                if (!locationGroups[key]) {
+                    locationGroups[key] = {
+                        lat: attack.geo.lat,
+                        lon: attack.geo.lon,
+                        country: attack.geo.country,
+                        city: attack.geo.city,
+                        attacks: []
+                    };
+                }
+                locationGroups[key].attacks.push(attack);
+            });
+
+            // Create markers for each location
+            Object.values(locationGroups).forEach(location => {
+                if (location.lat !== 0 && location.lon !== 0) {
+                    const attackCount = location.attacks.length;
+                    const color = getIntensityColor(attackCount);
+
+                    // Create marker element
+                    const markerElement = document.createElement('div');
+                    markerElement.className = 'attack-marker';
+                    markerElement.style.backgroundColor = color;
+                    markerElement.style.width = '20px';
+                    markerElement.style.height = '20px';
+                    markerElement.style.borderRadius = '50%';
+                    markerElement.style.border = '2px solid white';
+                    markerElement.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+                    markerElement.title = `${location.city}, ${location.country}\n${attackCount} attacks`;
+
+                    // Add click handler
+                    markerElement.addEventListener('click', () => {
+                        showLocationDetails(location);
+                    });
+
+                    // Create marker
+                    const marker = new mapboxgl.Marker(markerElement)
+                        .setLngLat([location.lon, location.lat])
+                        .addTo(map);
+
+                    markers.push(marker);
+                }
+            });
+        }
+
+        function getIntensityColor(count) {
+            if (count <= 5) return '#00ff00';
+            if (count <= 20) return '#ffff00';
+            if (count <= 50) return '#ff8000';
+            return '#ff0000';
+        }
+
+        function showLocationDetails(location) {
+            const details = `
+                <strong>${location.city}, ${location.country}</strong><br>
+                Total Attacks: ${location.attacks.length}<br>
+                Latest Attack: ${new Date(location.attacks[location.attacks.length - 1].timestamp).toLocaleString()}<br>
+                <br>
+                <small>Click to view attack details</small>
+            `;
+
+            // Create popup
+            new mapboxgl.Popup()
+                .setLngLat([location.lon, location.lat])
+                .setHTML(details)
+                .addTo(map);
+        }
+
+        function showFallbackMap() {
+            // Fallback for when Mapbox fails to load
+            const mapDiv = document.getElementById('map');
+            mapDiv.innerHTML = `
+                <div style="display: flex; justify-content: center; align-items: center; height: 100%; background: #1a1a1a; color: white;">
+                    <div style="text-align: center;">
+                        <i class="fas fa-map" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                        <h3>Network Map</h3>
+                        <p>Map visualization requires Mapbox API key</p>
+                        <p>Add your Mapbox token to enable interactive maps</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Refresh button handler
+        document.getElementById('refresh-map').addEventListener('click', function() {
+            loadAttackData();
+        });
+
+        // Time filter handler
+        document.getElementById('time-filter').addEventListener('change', function() {
+            loadAttackData();
+        });
+    </script>
+</body>
+</html>

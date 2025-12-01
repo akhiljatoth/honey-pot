@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - Honeypot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body class="bg-dark text-light">
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="bg-gradient sidebar">
+            <div class="sidebar-header">
+                <h3 class="text-center text-white"><i class="fas fa-shield-alt me-2"></i>Honeypot</h3>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/logs"><i class="fas fa-list me-2"></i>Logs</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/analytics"><i class="fas fa-chart-bar me-2"></i>Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/network-map"><i class="fas fa-map me-2"></i>Network Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/system-status"><i class="fas fa-server me-2"></i>System</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/api-docs"><i class="fas fa-code me-2"></i>API</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/settings"><i class="fas fa-cog me-2"></i>Settings</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/about"><i class="fas fa-info-circle me-2"></i>About</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="flex-grow-1">
+            <!-- Top Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-light me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h4 class="navbar-brand mb-0">Analytics Dashboard</h4>
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <small class="text-muted">Last Update:</small>
+                            <span class="badge bg-info" id="last-update">Loading...</span>
+                        </div>
+                        <div class="btn-group">
+                            <a href="/export/csv" class="btn btn-outline-success">
+                                <i class="fas fa-file-csv me-2"></i>CSV
+                            </a>
+                            <a href="/export/json" class="btn btn-outline-primary">
+                                <i class="fas fa-file-code me-2"></i>JSON
+                            </a>
+                            <button class="btn btn-outline-warning" id="refresh-analytics">
+                                <i class="fas fa-sync-alt me-2"></i>Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Analytics Content -->
+            <div class="container-fluid p-4">
+                <!-- Key Metrics Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center position-relative">
+                                <div class="metric-icon mb-3">
+                                    <i class="fas fa-bolt fa-3x text-warning"></i>
+                                </div>
+                                <h2 class="text-warning mb-1" id="total-attacks">0</h2>
+                                <h6 class="text-white mb-0">Total Attacks</h6>
+                                <div class="progress mt-3" style="height: 6px;">
+                                    <div class="progress-bar bg-warning" id="attacks-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center position-relative">
+                                <div class="metric-icon mb-3">
+                                    <i class="fas fa-network-wired fa-3x text-info"></i>
+                                </div>
+                                <h2 class="text-info mb-1" id="unique-ips">0</h2>
+                                <h6 class="text-white mb-0">Unique IPs</h6>
+                                <div class="progress mt-3" style="height: 6px;">
+                                    <div class="progress-bar bg-info" id="ips-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center position-relative">
+                                <div class="metric-icon mb-3">
+                                    <i class="fas fa-key fa-3x text-danger"></i>
+                                </div>
+                                <h2 class="text-danger mb-1" id="weak-passwords">0</h2>
+                                <h6 class="text-white mb-0">Weak Passwords</h6>
+                                <div class="progress mt-3" style="height: 6px;">
+                                    <div class="progress-bar bg-danger" id="passwords-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg h-100">
+                            <div class="card-body text-center position-relative">
+                                <div class="metric-icon mb-3">
+                                    <i class="fas fa-globe fa-3x text-success"></i>
+                                </div>
+                                <h2 class="text-success mb-1" id="countries">0</h2>
+                                <h6 class="text-white mb-0">Countries</h6>
+                                <div class="progress mt-3" style="height: 6px;">
+                                    <div class="progress-bar bg-success" id="countries-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time Range Filter -->
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body">
+                                <div class="row g-3 align-items-center">
+                                    <div class="col-md-4">
+                                        <label class="form-label text-white fw-bold mb-2">
+                                            <i class="fas fa-calendar-alt me-2"></i>Analysis Period
+                                        </label>
+                                        <select id="time-range" class="form-select bg-dark text-white border-secondary">
+                                            <option value="7d">Last 7 Days</option>
+                                            <option value="30d">Last 30 Days</option>
+                                            <option value="90d">Last 90 Days</option>
+                                            <option value="all">All Time</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-white fw-bold mb-2">
+                                            <i class="fas fa-chart-line me-2"></i>Chart Type
+                                        </label>
+                                        <select id="chart-type" class="form-select bg-dark text-white border-secondary">
+                                            <option value="bar">Bar Charts</option>
+                                            <option value="line">Line Charts</option>
+                                            <option value="area">Area Charts</option>
+                                            <option value="radar">Radar Charts</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        <label class="form-label text-white fw-bold d-block">&nbsp;</label>
+                                        <div class="btn-group">
+                                            <button class="btn btn-outline-info" id="export-charts">
+                                                <i class="fas fa-download me-2"></i>Export Charts
+                                            </button>
+                                            <button class="btn btn-outline-primary" id="toggle-animations">
+                                                <i class="fas fa-play me-2"></i>Animations
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="row g-4 mb-4">
+                    <!-- Attack Timeline -->
+                    <div class="col-lg-8">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title text-white mb-0">
+                                        <i class="fas fa-chart-line me-2 text-primary"></i>Attack Timeline
+                                    </h5>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-secondary active" data-view="daily">Daily</button>
+                                        <button class="btn btn-outline-secondary" data-view="weekly">Weekly</button>
+                                        <button class="btn btn-outline-secondary" data-view="monthly">Monthly</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="timelineChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Attack Types -->
+                    <div class="col-lg-4">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white mb-0">
+                                    <i class="fas fa-target me-2 text-danger"></i>Attack Patterns
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="patternChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Analytics -->
+                <div class="row g-4 mb-4">
+                    <!-- Geographic Distribution -->
+                    <div class="col-lg-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white mb-0">
+                                    <i class="fas fa-globe-americas me-2 text-success"></i>Geographic Distribution
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="countryChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Password Analysis -->
+                    <div class="col-lg-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white mb-0">
+                                    <i class="fas fa-lock me-2 text-warning"></i>Password Strength Analysis
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="passwordChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Browser & Device Analytics -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white mb-0">
+                                    <i class="fas fa-browser me-2 text-info"></i>Browser Usage
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="browserChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white mb-0">
+                                    <i class="fas fa-clock me-2 text-primary"></i>Attack Frequency by Hour
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="hourlyChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Insights -->
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-header bg-transparent border-0">
+                                <h5 class="card-title text-white mb-0">
+                                    <i class="fas fa-brain me-2 text-warning"></i>AI-Powered Security Insights
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-4">
+                                    <div class="col-md-3">
+                                        <div class="insight-card text-center p-3 bg-dark rounded">
+                                            <div class="mb-2">
+                                                <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+                                            </div>
+                                            <h6 class="text-white">Most Common Attack</h6>
+                                            <p class="text-danger fw-bold mb-0" id="common-attack">Loading...</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="insight-card text-center p-3 bg-dark rounded">
+                                            <div class="mb-2">
+                                                <i class="fas fa-shield-alt fa-2x text-warning"></i>
+                                            </div>
+                                            <h6 class="text-white">Risk Level</h6>
+                                            <p class="text-warning fw-bold mb-0" id="risk-level">Loading...</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="insight-card text-center p-3 bg-dark rounded">
+                                            <div class="mb-2">
+                                                <i class="fas fa-key fa-2x text-info"></i>
+                                            </div>
+                                            <h6 class="text-white">Password Quality</h6>
+                                            <p class="text-info fw-bold mb-0" id="password-quality">Loading...</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="insight-card text-center p-3 bg-dark rounded">
+                                            <div class="mb-2">
+                                                <i class="fas fa-globe fa-2x text-success"></i>
+                                            </div>
+                                            <h6 class="text-white">Geographic Spread</h6>
+                                            <p class="text-success fw-bold mb-0" id="geo-spread">Loading...</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Advanced Insights -->
+                                <div class="row g-4 mt-3">
+                                    <div class="col-md-6">
+                                        <div class="card bg-dark border-secondary">
+                                            <div class="card-header bg-secondary text-white">
+                                                <h6 class="mb-0"><i class="fas fa-robot me-2"></i>AI Recommendations</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <ul class="list-unstyled mb-0" id="ai-recommendations">
+                                                    <li class="mb-2"><i class="fas fa-spinner fa-spin me-2"></i>Analyzing patterns...</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card bg-dark border-secondary">
+                                            <div class="card-header bg-secondary text-white">
+                                                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Threat Intelligence</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="threat-intelligence">
+                                                    <div class="text-center text-muted">
+                                                        <i class="fas fa-cog fa-spin fa-2x mb-2"></i>
+                                                        <p>Processing threat data...</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let timelineChart, patternChart, countryChart, passwordChart, browserChart, hourlyChart;
+        let currentTimeRange = '7d';
+        let chartAnimations = true;
+
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            loadAnalyticsData();
+
+            // Event listeners
+            document.getElementById('refresh-analytics').addEventListener('click', loadAnalyticsData);
+            document.getElementById('time-range').addEventListener('change', function() {
+                currentTimeRange = this.value;
+                loadAnalyticsData();
+            });
+            document.getElementById('chart-type').addEventListener('change', updateChartTypes);
+            document.getElementById('toggle-animations').addEventListener('click', toggleAnimations);
+            document.getElementById('export-charts').addEventListener('click', exportCharts);
+
+            // Timeline view buttons
+            document.querySelectorAll('[data-view]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    updateTimelineView(this.dataset.view);
+                });
+            });
+        });
+
+        function initializeCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#ffffff'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    },
+                    y: {
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                }
+            };
+
+            // Timeline Chart
+            const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+            timelineChart = new Chart(timelineCtx, {
+                type: 'line',
+                data: { datasets: [] },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+
+            // Pattern Chart
+            const patternCtx = document.getElementById('patternChart').getContext('2d');
+            patternChart = new Chart(patternCtx, {
+                type: 'doughnut',
+                data: { datasets: [] },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#ffffff', padding: 20 }
+                        }
+                    }
+                }
+            });
+
+            // Country Chart
+            const countryCtx = document.getElementById('countryChart').getContext('2d');
+            countryChart = new Chart(countryCtx, {
+                type: 'bar',
+                data: { datasets: [] },
+                options: chartOptions
+            });
+
+            // Password Chart
+            const passwordCtx = document.getElementById('passwordChart').getContext('2d');
+            passwordChart = new Chart(passwordCtx, {
+                type: 'radar',
+                data: { datasets: [] },
+                options: chartOptions
+            });
+
+            // Browser Chart
+            const browserCtx = document.getElementById('browserChart').getContext('2d');
+            browserChart = new Chart(browserCtx, {
+                type: 'pie',
+                data: { datasets: [] },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#ffffff', padding: 10 }
+                        }
+                    }
+                }
+            });
+
+            // Hourly Chart
+            const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+            hourlyChart = new Chart(hourlyCtx, {
+                type: 'bar',
+                data: { datasets: [] },
+                options: chartOptions
+            });
+        }
+
+        function loadAnalyticsData() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(stats => {
+                    updateStats(stats);
+                    return fetch(`/api/attacks?per_page=10000&time_filter=${currentTimeRange}`);
+                })
+                .then(response => response.json())
+                .then(data => {
+                    createCharts(data.attacks);
+                    generateInsights(data.attacks);
+                    updateProgressBars(data.attacks);
+                })
+                .catch(error => console.error('Error loading analytics:', error));
+        }
+
+        function updateStats(stats) {
+            document.getElementById('total-attacks').textContent = (stats.total_attacks || 0).toLocaleString();
+            document.getElementById('unique-ips').textContent = (stats.unique_ips || 0).toLocaleString();
+            document.getElementById('countries').textContent = Object.keys(stats.top_countries || {}).length;
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+        }
+
+        function updateProgressBars(attacks) {
+            const total = attacks.length;
+            if (total === 0) return;
+
+            const uniqueIPs = new Set(attacks.map(a => a.ip)).size;
+            const weakPasswords = attacks.filter(a => a.password_analysis?.strength === 'Weak').length;
+
+            document.getElementById('attacks-progress').style.width = '100%';
+            document.getElementById('ips-progress').style.width = `${(uniqueIPs / total) * 100}%`;
+            document.getElementById('passwords-progress').style.width = `${(weakPasswords / total) * 100}%`;
+            document.getElementById('countries-progress').style.width = `${(new Set(attacks.map(a => a.geo?.country)).size / 10) * 100}%`;
+        }
+
+        function createCharts(attacks) {
+            if (attacks.length === 0) return;
+
+            // Timeline data
+            updateTimelineChart(attacks);
+
+            // Pattern chart
+            const patternData = {};
+            attacks.forEach(attack => {
+                attack.patterns?.forEach(pattern => {
+                    patternData[pattern] = (patternData[pattern] || 0) + 1;
+                });
+            });
+
+            patternChart.data = {
+                labels: Object.keys(patternData),
+                datasets: [{
+                    data: Object.values(patternData),
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                        '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            };
+            patternChart.update(chartAnimations ? 'default' : 'none');
+
+            // Country chart
+            const countryData = {};
+            attacks.forEach(attack => {
+                const country = attack.geo?.country || 'Unknown';
+                countryData[country] = (countryData[country] || 0) + 1;
+            });
+
+            const topCountries = Object.entries(countryData)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10);
+
+            countryChart.data = {
+                labels: topCountries.map(([country]) => country),
+                datasets: [{
+                    label: 'Attacks',
+                    data: topCountries.map(([,count]) => count),
+                    backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            };
+            countryChart.update(chartAnimations ? 'default' : 'none');
+
+            // Password chart
+            const passwordData = {};
+            attacks.forEach(attack => {
+                const strength = attack.password_analysis?.strength || 'Unknown';
+                passwordData[strength] = (passwordData[strength] || 0) + 1;
+            });
+
+            document.getElementById('weak-passwords').textContent = (passwordData.Weak || 0).toLocaleString();
+
+            passwordChart.data = {
+                labels: Object.keys(passwordData),
+                datasets: [{
+                    label: 'Password Strength',
+                    data: Object.values(passwordData),
+                    backgroundColor: 'rgba(255, 206, 86, 0.2)',
+                    borderColor: 'rgba(255, 206, 86, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(255, 206, 86, 1)'
+                }]
+            };
+            passwordChart.update(chartAnimations ? 'default' : 'none');
+
+            // Browser chart
+            const browserData = {};
+            attacks.forEach(attack => {
+                const browser = attack.browser || 'Unknown';
+                browserData[browser] = (browserData[browser] || 0) + 1;
+            });
+
+            browserChart.data = {
+                labels: Object.keys(browserData),
+                datasets: [{
+                    data: Object.values(browserData),
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                        '#9966FF', '#FF9F40'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            };
+            browserChart.update(chartAnimations ? 'default' : 'none');
+
+            // Hourly chart
+            const hourlyData = new Array(24).fill(0);
+            attacks.forEach(attack => {
+                const hour = new Date(attack.timestamp).getHours();
+                hourlyData[hour]++;
+            });
+
+            hourlyChart.data = {
+                labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                datasets: [{
+                    label: 'Attacks per Hour',
+                    data: hourlyData,
+                    backgroundColor: 'rgba(75, 192, 192, 0.8)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                }]
+            };
+            hourlyChart.update(chartAnimations ? 'default' : 'none');
+        }
+
+        function updateTimelineChart(attacks) {
+            const dailyData = {};
+            attacks.forEach(attack => {
+                const date = new Date(attack.timestamp).toISOString().split('T')[0];
+                dailyData[date] = (dailyData[date] || 0) + 1;
+            });
+
+            const sortedDates = Object.keys(dailyData).sort();
+            const data = sortedDates.map(date => ({
+                x: new Date(date),
+                y: dailyData[date]
+            }));
+
+            timelineChart.data = {
+                datasets: [{
+                    label: 'Daily Attacks',
+                    data: data,
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
+            };
+            timelineChart.update(chartAnimations ? 'default' : 'none');
+        }
+
+        function updateTimelineView(view) {
+            // This would filter the timeline data based on the view (daily/weekly/monthly)
+            // For now, just refresh with current data
+            loadAnalyticsData();
+        }
+
+        function updateChartTypes() {
+            const chartType = document.getElementById('chart-type').value;
+            // Update chart types dynamically
+            patternChart.config.type = chartType === 'radar' ? 'radar' : 'doughnut';
+            countryChart.config.type = chartType === 'line' ? 'line' : 'bar';
+            // Update other charts similarly
+            patternChart.update();
+            countryChart.update();
+        }
+
+        function toggleAnimations() {
+            chartAnimations = !chartAnimations;
+            const btn = document.getElementById('toggle-animations');
+            btn.innerHTML = chartAnimations ?
+                '<i class="fas fa-play me-2"></i>Animations' :
+                '<i class="fas fa-pause me-2"></i>Animations';
+            btn.classList.toggle('btn-outline-primary');
+            btn.classList.toggle('btn-outline-secondary');
+        }
+
+        function exportCharts() {
+            // Export charts as images
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 800;
+            canvas.height = 600;
+
+            // This is a placeholder - actual implementation would combine all charts
+            alert('Chart export feature coming soon! 📊');
+        }
+
+        function generateInsights(attacks) {
+            if (attacks.length === 0) return;
+
+            // Most common attack
+            const patterns = attacks.flatMap(a => a.patterns || []);
+            const patternCount = {};
+            patterns.forEach(p => patternCount[p] = (patternCount[p] || 0) + 1);
+            const commonAttack = Object.keys(patternCount).reduce((a, b) =>
+                patternCount[a] > patternCount[b] ? a : b, 'None');
+
+            // Risk level
+            const attacksPerDay = attacks.length / Math.max(1, currentTimeRange === '7d' ? 7 : currentTimeRange === '30d' ? 30 : currentTimeRange === '90d' ? 90 : 365);
+            const riskLevel = attacksPerDay > 50 ? 'Critical' : attacksPerDay > 20 ? 'High' : attacksPerDay > 10 ? 'Medium' : 'Low';
+
+            // Password quality
+            const weakCount = attacks.filter(a => a.password_analysis?.strength === 'Weak').length;
+            const passwordQuality = weakCount > attacks.length * 0.7 ? 'Critical' : weakCount > attacks.length * 0.5 ? 'Poor' : weakCount > attacks.length * 0.3 ? 'Fair' : 'Good';
+
+            // Geographic spread
+            const countries = [...new Set(attacks.map(a => a.geo?.country).filter(c => c && c !== 'Unknown'))];
+            const geoSpread = countries.length > 20 ? 'Global' : countries.length > 10 ? 'Multi-Regional' : countries.length > 5 ? 'Regional' : 'Local';
+
+            document.getElementById('common-attack').textContent = commonAttack;
+            document.getElementById('risk-level').textContent = riskLevel;
+            document.getElementById('password-quality').textContent = passwordQuality;
+            document.getElementById('geo-spread').textContent = geoSpread;
+
+            // AI Recommendations
+            generateAIRecommendations(attacks, riskLevel, passwordQuality, geoSpread);
+
+            // Threat Intelligence
+            generateThreatIntelligence(attacks);
+        }
+
+        function generateAIRecommendations(attacks, riskLevel, passwordQuality, geoSpread) {
+            const recommendations = [];
+
+            if (riskLevel === 'Critical' || riskLevel === 'High') {
+                recommendations.push('🚨 Implement rate limiting and CAPTCHA');
+                recommendations.push('🔒 Enable multi-factor authentication');
+            }
+
+            if (passwordQuality === 'Critical' || passwordQuality === 'Poor') {
+                recommendations.push('📝 Enforce strong password policies');
+                recommendations.push('🎯 Implement password complexity requirements');
+            }
+
+            if (geoSpread === 'Global') {
+                recommendations.push('🌍 Deploy geo-blocking for high-risk regions');
+                recommendations.push('🛡️ Implement distributed firewall rules');
+            }
+
+            const attacksPerDay = attacks.length / Math.max(1, currentTimeRange === '7d' ? 7 : currentTimeRange === '30d' ? 30 : currentTimeRange === '90d' ? 90 : 365);
+            if (attacksPerDay > 100) {
+                recommendations.push('⚡ Consider upgrading to enterprise security solutions');
+            }
+
+            const listElement = document.getElementById('ai-recommendations');
+            listElement.innerHTML = recommendations.length > 0 ?
+                recommendations.map(rec => `<li class="mb-2"><i class="fas fa-lightbulb text-warning me-2"></i>${rec}</li>`).join('') :
+                '<li class="text-success"><i class="fas fa-check-circle me-2"></i>Security posture looks good!</li>';
+        }
+
+        function generateThreatIntelligence(attacks) {
+            const intelligence = document.getElementById('threat-intelligence');
+
+            // Calculate threat metrics
+            const totalAttacks = attacks.length;
+            const uniqueIPs = new Set(attacks.map(a => a.ip)).size;
+            const avgAttacksPerIP = totalAttacks / uniqueIPs;
+
+            const topPatterns = {};
+            attacks.forEach(attack => {
+                attack.patterns?.forEach(pattern => {
+                    topPatterns[pattern] = (topPatterns[pattern] || 0) + 1;
+                });
+            });
+
+            const mostCommonPattern = Object.keys(topPatterns).reduce((a, b) =>
+                topPatterns[a] > topPatterns[b] ? a : b, 'None');
+
+            intelligence.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="text-center">
+                            <div class="h4 text-info">${avgAttacksPerIP.toFixed(1)}</div>
+                            <small class="text-muted">Avg Attacks per IP</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-center">
+                            <div class="h4 text-warning">${mostCommonPattern}</div>
+                            <small class="text-muted">Primary Threat Vector</small>
+                        </div>
+                    </div>
+                </div>
+                <hr class="my-3">
+                <div class="small text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Intelligence updated: ${new Date().toLocaleString()}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
+
+    <script>
+        let timelineChart, patternChart, countryChart, passwordChart, browserChart, hourlyChart;
+        let currentTimeRange = '7d';
+        let chartAnimations = true;
+
+        function loadAnalyticsData() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(stats => {
+                    updateStats(stats);
+                    return fetch('/api/attacks?per_page=1000');
+                })
+                .then(response => response.json())
+                .then(data => {
+                    createCharts(data.attacks);
+                    generateInsights(data.attacks);
+                })
+                .catch(error => console.error('Error loading analytics:', error));
+        }
+
+        function updateStats(stats) {
+            document.getElementById('total-attacks').textContent = stats.total_attacks || 0;
+            document.getElementById('unique-ips').textContent = stats.unique_ips || 0;
+            document.getElementById('countries').textContent = Object.keys(stats.top_countries || {}).length;
+        }
+
+        function createCharts(attacks) {
+            if (attacks.length === 0) return;
+
+            // Country chart
+            const countryData = {};
+            attacks.forEach(attack => {
+                const country = attack.geo.country;
+                countryData[country] = (countryData[country] || 0) + 1;
+            });
+
+            const countryCtx = document.getElementById('countryChart').getContext('2d');
+            countryChart = new Chart(countryCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(countryData),
+                    datasets: [{
+                        data: Object.values(countryData),
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+                    }]
+                },
+                options: { responsive: true }
+            });
+
+            // Pattern chart
+            const patternData = {};
+            attacks.forEach(attack => {
+                attack.patterns.forEach(pattern => {
+                    patternData[pattern] = (patternData[pattern] || 0) + 1;
+                });
+            });
+
+            const patternCtx = document.getElementById('patternChart').getContext('2d');
+            patternChart = new Chart(patternCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(patternData),
+                    datasets: [{
+                        label: 'Attacks',
+                        data: Object.values(patternData),
+                        backgroundColor: '#36A2EB'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // Password chart
+            const passwordData = {};
+            attacks.forEach(attack => {
+                const strength = attack.password_analysis.strength;
+                passwordData[strength] = (passwordData[strength] || 0) + 1;
+            });
+
+            document.getElementById('weak-passwords').textContent = passwordData.Weak || 0;
+
+            const passwordCtx = document.getElementById('passwordChart').getContext('2d');
+            passwordChart = new Chart(passwordCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(passwordData),
+                    datasets: [{
+                        data: Object.values(passwordData),
+                        backgroundColor: ['#FF6384', '#FFCE56', '#4BC0C0']
+                    }]
+                },
+                options: { responsive: true }
+            });
+
+            // Browser chart
+            const browserData = {};
+            attacks.forEach(attack => {
+                const browser = attack.browser;
+                browserData[browser] = (browserData[browser] || 0) + 1;
+            });
+
+            const browserCtx = document.getElementById('browserChart').getContext('2d');
+            browserChart = new Chart(browserCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(browserData),
+                    datasets: [{
+                        label: 'Usage',
+                        data: Object.values(browserData),
+                        backgroundColor: '#FFCE56'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

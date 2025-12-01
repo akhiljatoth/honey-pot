@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Blocked</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="blocked-container">
+        <div class="blocked-card">
+            <div class="blocked-icon">
+                <i class="fas fa-ban"></i>
+            </div>
+            <h1>Access Temporarily Blocked</h1>
+            <p>You have exceeded the maximum number of login attempts.</p>
+            <p>Please wait <strong>{{ block_time }} minutes</strong> before trying again.</p>
+
+            <div class="blocked-info">
+                <div class="info-item">
+                    <i class="fas fa-clock"></i>
+                    <span>Time Remaining: <span id="countdown">{{ block_time }}:00</span></span>
+                </div>
+                <div class="info-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Your IP has been logged for security monitoring</span>
+                </div>
+            </div>
+
+            <div class="blocked-actions">
+                <a href="/" class="btn btn-secondary">
+                    <i class="fas fa-home"></i> Go to Homepage
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Countdown timer
+        let timeLeft = parseInt('{{ block_time }}') * 60; // Convert to seconds
+
+        function updateCountdown() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('countdown').textContent =
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            if (timeLeft > 0) {
+                timeLeft--;
+                setTimeout(updateCountdown, 1000);
+            } else {
+                // Auto redirect when time is up
+                window.location.href = '/';
+            }
+        }
+
+        updateCountdown();
+    </script>
+</body>
+</html>

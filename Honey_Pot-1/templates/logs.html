@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeypot Attack Logs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-dark text-light">
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="bg-gradient sidebar">
+            <div class="sidebar-header">
+                <h3 class="text-center text-white"><i class="fas fa-shield-alt me-2"></i>Honeypot</h3>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/logs"><i class="fas fa-list me-2"></i>Logs</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/analytics"><i class="fas fa-chart-bar me-2"></i>Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/network-map"><i class="fas fa-map me-2"></i>Network Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/system-status"><i class="fas fa-server me-2"></i>System</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/api-docs"><i class="fas fa-code me-2"></i>API</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/settings"><i class="fas fa-cog me-2"></i>Settings</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/about"><i class="fas fa-info-circle me-2"></i>About</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="flex-grow-1">
+            <!-- Top Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-light me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h4 class="navbar-brand mb-0">Attack Logs</h4>
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <small class="text-muted">Total Logs:</small>
+                            <span class="badge bg-primary" id="total-logs">0</span>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-filter me-2"></i>Filters
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end bg-glass border-secondary">
+                                <li><h6 class="dropdown-header text-white">Quick Filters</h6></li>
+                                <li><a class="dropdown-item text-white" href="#" onclick="filterByType('sql')">SQL Injection</a></li>
+                                <li><a class="dropdown-item text-white" href="#" onclick="filterByType('xss')">XSS Attacks</a></li>
+                                <li><a class="dropdown-item text-white" href="#" onclick="filterByType('brute')">Brute Force</a></li>
+                                <li><a class="dropdown-item text-white" href="#" onclick="filterByType('bot')">Bot Activity</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-white" href="#" onclick="clearFilters()">Clear Filters</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Logs Content -->
+            <div class="container-fluid p-4">
+                <!-- Advanced Search & Filters -->
+                <div class="card bg-glass border-0 shadow-lg mb-4">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary text-white">
+                                        <i class="fas fa-search"></i>
+                                    </span>
+                                    <input type="text" id="search-input" class="form-control bg-dark text-white border-secondary" placeholder="Search by IP, username, or pattern...">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="country-filter" class="form-select bg-dark text-white border-secondary">
+                                    <option value="">All Countries</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <select id="time-filter" class="form-select bg-dark text-white border-secondary">
+                                    <option value="">All Time</option>
+                                    <option value="1h">Last Hour</option>
+                                    <option value="24h">Last 24 Hours</option>
+                                    <option value="7d">Last 7 Days</option>
+                                    <option value="30d">Last 30 Days</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <div class="btn-group">
+                                    <button class="btn btn-outline-primary" onclick="refreshLogs()">
+                                        <i class="fas fa-sync-alt me-2"></i>Refresh
+                                    </button>
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            <i class="fas fa-download me-2"></i>Export
+                                        </button>
+                                        <ul class="dropdown-menu bg-dark">
+                                            <li><a class="dropdown-item text-white" href="/export/csv"><i class="fas fa-file-csv me-2"></i>CSV</a></li>
+                                            <li><a class="dropdown-item text-white" href="/export/json"><i class="fas fa-file-code me-2"></i>JSON</a></li>
+                                            <li><a class="dropdown-item text-white" href="/export/pdf"><i class="fas fa-file-pdf me-2"></i>PDF</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-shield-alt fa-2x text-danger"></i>
+                                </div>
+                                <h6 class="text-white">High Risk</h6>
+                                <h4 class="text-danger" id="high-risk-count">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                                </div>
+                                <h6 class="text-white">Medium Risk</h6>
+                                <h4 class="text-warning" id="medium-risk-count">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-robot fa-2x text-info"></i>
+                                </div>
+                                <h6 class="text-white">Bot Attacks</h6>
+                                <h4 class="text-info" id="bot-count">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-glass border-0 shadow-lg">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="fas fa-clock fa-2x text-success"></i>
+                                </div>
+                                <h6 class="text-white">Recent (1h)</h6>
+                                <h4 class="text-success" id="recent-count">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs Table -->
+                <div class="card bg-glass border-0 shadow-lg">
+                    <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title text-white mb-0"><i class="fas fa-list me-2"></i>Attack Logs</h5>
+                        <div class="d-flex align-items-center">
+                            <small class="text-muted me-2">Auto-refresh:</small>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="auto-refresh" checked>
+                                <label class="form-check-label text-white" for="auto-refresh">On</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover mb-0" id="logs-table">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th style="width: 40px;"><input type="checkbox" id="select-all"></th>
+                                        <th><i class="fas fa-clock me-2"></i>Time</th>
+                                        <th><i class="fas fa-globe me-2"></i>IP Address</th>
+                                        <th><i class="fas fa-map-marker-alt me-2"></i>Country</th>
+                                        <th><i class="fas fa-user me-2"></i>Username</th>
+                                        <th><i class="fas fa-key me-2"></i>Password</th>
+                                        <th><i class="fas fa-browser me-2"></i>Browser</th>
+                                        <th><i class="fas fa-desktop me-2"></i>OS</th>
+                                        <th><i class="fas fa-exclamation-triangle me-2"></i>Patterns</th>
+                                        <th style="width: 60px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logs-tbody">
+                                    <!-- Logs will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <div>
+                        <small class="text-muted">Showing <span id="showing-start">0</span> to <span id="showing-end">0</span> of <span id="total-entries">0</span> entries</small>
+                    </div>
+                    <nav>
+                        <ul class="pagination pagination-dark mb-0" id="pagination">
+                            <!-- Pagination will be generated here -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal fade" id="attackDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Attack Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="attack-details">
+                    <!-- Details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentPage = 1;
+        const perPage = 25;
+        let currentFilters = {};
+        let autoRefreshInterval;
+
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLogs();
+            loadCountries();
+            setupAutoRefresh();
+            setupEventListeners();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('search-input').addEventListener('input', debounce(searchLogs, 500));
+            document.getElementById('country-filter').addEventListener('change', applyFilters);
+            document.getElementById('time-filter').addEventListener('change', applyFilters);
+            document.getElementById('select-all').addEventListener('change', toggleSelectAll);
+            document.getElementById('auto-refresh').addEventListener('change', toggleAutoRefresh);
+        }
+
+        // Load logs
+        async function loadLogs(page = 1, search = '', filters = {}) {
+            try {
+                const params = new URLSearchParams({
+                    page: page,
+                    per_page: perPage,
+                    search: search,
+                    ...filters
+                });
+
+                const response = await fetch(`/api/attacks?${params}`);
+                const data = await response.json();
+
+                const tbody = document.getElementById('logs-tbody');
+                tbody.innerHTML = '';
+
+                data.attacks.forEach((attack, index) => {
+                    const riskLevel = getRiskLevel(attack.patterns);
+                    const row = document.createElement('tr');
+                    row.className = `attack-row ${getRiskClass(riskLevel)}`;
+                    row.innerHTML = `
+                        <td><input type="checkbox" class="row-checkbox" value="${attack.timestamp}"></td>
+                        <td>${new Date(attack.timestamp).toLocaleString()}</td>
+                        <td><code class="text-info">${attack.ip}</code></td>
+                        <td><span class="badge bg-secondary">${attack.geo.country}</span></td>
+                        <td><strong>${attack.username}</strong></td>
+                        <td><code class="text-warning">${attack.password}</code></td>
+                        <td>${attack.browser}</td>
+                        <td>${attack.os}</td>
+                        <td>
+                            ${attack.patterns.map(pattern =>
+                                `<span class="badge ${getPatternBadgeClass(pattern)} me-1">${pattern}</span>`
+                            ).join('')}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info" onclick="showAttackDetails(${index})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                updatePagination(data.total_pages, page);
+                updateStats(data.stats);
+                updateShowingInfo(data.attacks.length, data.total, page);
+
+                // Animate new rows
+                animateRows();
+
+            } catch (error) {
+                console.error('Error loading logs:', error);
+                showError('Failed to load logs. Please try again.');
+            }
+        }
+
+        // Load countries for filter
+        async function loadCountries() {
+            try {
+                const response = await fetch('/api/countries');
+                const countries = await response.json();
+                const select = document.getElementById('country-filter');
+
+                countries.forEach(country => {
+                    const option = document.createElement('option');
+                    option.value = country;
+                    option.textContent = country;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading countries:', error);
+            }
+        }
+
+        // Update pagination
+        function updatePagination(totalPages, currentPage) {
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            // Previous button
+            if (currentPage > 1) {
+                const li = document.createElement('li');
+                li.className = 'page-item';
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${currentPage - 1})">«</a>`;
+                pagination.appendChild(li);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const li = document.createElement('li');
+                li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${i})">${i}</a>`;
+                pagination.appendChild(li);
+            }
+
+            // Next button
+            if (currentPage < totalPages) {
+                const li = document.createElement('li');
+                li.className = 'page-item';
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${currentPage + 1})">»</a>`;
+                pagination.appendChild(li);
+            }
+        }
+
+        // Update statistics
+        function updateStats(stats) {
+            document.getElementById('total-logs').textContent = stats.total || 0;
+            document.getElementById('high-risk-count').textContent = stats.high_risk || 0;
+            document.getElementById('medium-risk-count').textContent = stats.medium_risk || 0;
+            document.getElementById('bot-count').textContent = stats.bots || 0;
+            document.getElementById('recent-count').textContent = stats.recent || 0;
+        }
+
+        // Update showing info
+        function updateShowingInfo(currentCount, total, page) {
+            const start = (page - 1) * perPage + 1;
+            const end = Math.min(page * perPage, total);
+
+            document.getElementById('showing-start').textContent = start;
+            document.getElementById('showing-end').textContent = end;
+            document.getElementById('total-entries').textContent = total;
+        }
+
+        // Risk level functions
+        function getRiskLevel(patterns) {
+            if (patterns.some(p => p.includes('SQL') || p.includes('XSS'))) return 'high';
+            if (patterns.some(p => p.includes('Brute') || p.includes('Bot'))) return 'medium';
+            return 'low';
+        }
+
+        function getRiskClass(risk) {
+            switch(risk) {
+                case 'high': return 'table-danger';
+                case 'medium': return 'table-warning';
+                default: return '';
+            }
+        }
+
+        function getPatternBadgeClass(pattern) {
+            if (pattern.includes('SQL') || pattern.includes('XSS')) return 'bg-danger';
+            if (pattern.includes('Brute') || pattern.includes('Bot')) return 'bg-warning';
+            return 'bg-secondary';
+        }
+
+        // Filter functions
+        function filterByType(type) {
+            const searchInput = document.getElementById('search-input');
+            searchInput.value = type;
+            searchLogs();
+        }
+
+        function clearFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('country-filter').value = '';
+            document.getElementById('time-filter').value = '';
+            currentFilters = {};
+            loadLogs(1);
+        }
+
+        function applyFilters() {
+            const country = document.getElementById('country-filter').value;
+            const time = document.getElementById('time-filter').value;
+
+            currentFilters = {};
+            if (country) currentFilters.country = country;
+            if (time) currentFilters.time = time;
+
+            loadLogs(1, document.getElementById('search-input').value, currentFilters);
+        }
+
+        function searchLogs() {
+            const search = document.getElementById('search-input').value;
+            loadLogs(1, search, currentFilters);
+        }
+
+        // Utility functions
+        function changePage(page) {
+            currentPage = page;
+            loadLogs(page, document.getElementById('search-input').value, currentFilters);
+        }
+
+        function refreshLogs() {
+            loadLogs(currentPage, document.getElementById('search-input').value, currentFilters);
+        }
+
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            const selectAll = document.getElementById('select-all');
+            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+        }
+
+        function toggleAutoRefresh() {
+            const enabled = document.getElementById('auto-refresh').checked;
+            if (enabled) {
+                setupAutoRefresh();
+            } else {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        function setupAutoRefresh() {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = setInterval(() => {
+                if (document.getElementById('auto-refresh').checked) {
+                    refreshLogs();
+                }
+            }, 30000); // Refresh every 30 seconds
+        }
+
+        function showAttackDetails(index) {
+            // This would show detailed attack information in a modal
+            const modal = new bootstrap.Modal(document.getElementById('attackDetailModal'));
+            // Load attack details here
+            modal.show();
+        }
+
+        function animateRows() {
+            const rows = document.querySelectorAll('.attack-row');
+            rows.forEach((row, index) => {
+                row.style.animationDelay = `${index * 50}ms`;
+                row.classList.add('fade-in-row');
+            });
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function showError(message) {
+            // Show error toast or alert
+            console.error(message);
+        }
+
+        // Real-time updates
+        const socket = io();
+        socket.on('new_attack', function(data) {
+            refreshLogs();
+            showNewAttackNotification(data);
+        });
+
+        function showNewAttackNotification(attack) {
+            // Show a brief notification for new attacks
+            const notification = document.createElement('div');
+            notification.className = 'alert alert-info alert-dismissible fade show position-fixed';
+            notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            notification.innerHTML = `
+                <i class="fas fa-shield-alt me-2"></i><strong>New Attack Detected!</strong>
+                <br><small>${attack.ip} - ${attack.patterns.join(', ')}</small>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+    </script>
+
+    <style>
+        .fade-in-row {
+            animation: fadeInRow 0.5s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeInRow {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+        }
+
+        .attack-row:hover {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        .table-danger {
+            background-color: rgba(220, 53, 69, 0.1) !important;
+        }
+
+        .table-warning {
+            background-color: rgba(255, 193, 7, 0.1) !important;
+        }
+    </style>
+</body>
+</html>
+                                        <i class="fas fa-file-code me-2"></i>Export JSON
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs Table -->
+                <div class="card bg-glass border-0 shadow-lg">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover mb-0" id="logs-table">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th><i class="fas fa-clock me-2"></i>Time</th>
+                                        <th><i class="fas fa-globe me-2"></i>IP Address</th>
+                                        <th><i class="fas fa-map-marker-alt me-2"></i>Country</th>
+                                        <th><i class="fas fa-user me-2"></i>Username</th>
+                                        <th><i class="fas fa-key me-2"></i>Password</th>
+                                        <th><i class="fas fa-browser me-2"></i>Browser</th>
+                                        <th><i class="fas fa-desktop me-2"></i>OS</th>
+                                        <th><i class="fas fa-exclamation-triangle me-2"></i>Patterns</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logs-tbody">
+                                    <!-- Logs will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-center mt-4">
+                    <nav>
+                        <ul class="pagination pagination-dark" id="pagination">
+                            <!-- Pagination will be generated here -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentPage = 1;
+        const perPage = 50;
+
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        // Load logs
+        async function loadLogs(page = 1, search = '') {
+            try {
+                const response = await fetch(`/api/attacks?page=${page}&per_page=${perPage}&search=${encodeURIComponent(search)}`);
+                const data = await response.json();
+
+                const tbody = document.getElementById('logs-tbody');
+                tbody.innerHTML = '';
+
+                data.attacks.forEach(attack => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${new Date(attack.timestamp).toLocaleString()}</td>
+                        <td><code class="text-info">${attack.ip}</code></td>
+                        <td><span class="badge bg-secondary">${attack.geo.country}</span></td>
+                        <td><strong>${attack.username}</strong></td>
+                        <td><code class="text-warning">${attack.password}</code></td>
+                        <td>${attack.browser}</td>
+                        <td>${attack.os}</td>
+                        <td>
+                            ${attack.patterns.map(pattern =>
+                                `<span class="badge bg-danger me-1">${pattern}</span>`
+                            ).join('')}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                updatePagination(data.total_pages, page);
+            } catch (error) {
+                console.error('Error loading logs:', error);
+            }
+        }
+
+        // Update pagination
+        function updatePagination(totalPages, currentPage) {
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+
+            for (let i = 1; i <= totalPages; i++) {
+                const li = document.createElement('li');
+                li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                li.innerHTML = `<a class="page-link" href="#" onclick="loadLogs(${i})">${i}</a>`;
+                pagination.appendChild(li);
+            }
+        }
+
+        // Search functionality
+        document.getElementById('search-input').addEventListener('input', function() {
+            loadLogs(1, this.value);
+        });
+
+        // Real-time updates
+        const socket = io();
+        socket.on('new_attack', function(data) {
+            loadLogs(currentPage);
+        });
+
+        // Load initial logs
+        loadLogs();
+    </script>
+</body>
+</html>
+                        <th>OS</th>
+                        <th>Attack Types</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="logs-body">
+                    <!-- Logs will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            <button id="prev-page" class="btn btn-secondary"><i class="fas fa-chevron-left"></i> Previous</button>
+            <span id="page-info">Page 1</span>
+            <button id="next-page" class="btn btn-secondary">Next <i class="fas fa-chevron-right"></i></button>
+        </div>
+    </div>
+
+    <!-- Attack Details Modal -->
+    <div id="attack-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Attack Details</h2>
+            <div id="attack-details"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let searchQuery = '';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLogs();
+
+            // Search functionality
+            document.getElementById('search-btn').addEventListener('click', function() {
+                searchQuery = document.getElementById('search-input').value;
+                currentPage = 1;
+                loadLogs();
+            });
+
+            document.getElementById('search-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchQuery = this.value;
+                    currentPage = 1;
+                    loadLogs();
+                }
+            });
+
+            // Pagination
+            document.getElementById('prev-page').addEventListener('click', function() {
+                if (currentPage > 1) {
+                    currentPage--;
+                    loadLogs();
+                }
+            });
+
+            document.getElementById('next-page').addEventListener('click', function() {
+                currentPage++;
+                loadLogs();
+            });
+
+            // Modal functionality
+            const modal = document.getElementById('attack-modal');
+            const closeBtn = document.getElementsByClassName('close')[0];
+
+            closeBtn.onclick = function() {
+                modal.style.display = 'none';
+            }
+
+            window.onclick = function(event) {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            }
+        });
+
+        function loadLogs() {
+            const url = `/api/attacks?page=${currentPage}&per_page=50&search=${encodeURIComponent(searchQuery)}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    displayLogs(data.attacks);
+                    updatePagination(data);
+                })
+                .catch(error => console.error('Error loading logs:', error));
+        }
+
+        function displayLogs(attacks) {
+            const tbody = document.getElementById('logs-body');
+            tbody.innerHTML = '';
+
+            attacks.forEach(attack => {
+                const row = document.createElement('tr');
+
+                const patterns = attack.patterns.join(', ');
+                const passwordStrength = attack.password_analysis.strength.toLowerCase();
+
+                row.innerHTML = `
+                    <td>${new Date(attack.timestamp).toLocaleString()}</td>
+                    <td>${attack.ip}</td>
+                    <td><span class="country-flag">${attack.geo.country}</span></td>
+                    <td>${attack.username}</td>
+                    <td>
+                        <span class="password-strength ${passwordStrength}">${attack.password}</span>
+                    </td>
+                    <td>${attack.browser}</td>
+                    <td>${attack.os}</td>
+                    <td>
+                        <div class="attack-patterns">
+                            ${attack.patterns.map(p => `<span class="pattern-tag">${p}</span>`).join('')}
+                        </div>
+                    </td>
+                    <td>
+                        <button class="btn btn-small" onclick="showAttackDetails(${JSON.stringify(attack).replace(/"/g, '&quot;')})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function updatePagination(data) {
+            document.getElementById('page-info').textContent = `Page ${data.page} of ${data.pages}`;
+            document.getElementById('prev-page').disabled = data.page <= 1;
+            document.getElementById('next-page').disabled = data.page >= data.pages;
+        }
+
+        function showAttackDetails(attack) {
+            const modal = document.getElementById('attack-modal');
+            const details = document.getElementById('attack-details');
+
+            details.innerHTML = `
+                <div class="detail-section">
+                    <h3>Basic Information</h3>
+                    <p><strong>Timestamp:</strong> ${new Date(attack.timestamp).toLocaleString()}</p>
+                    <p><strong>IP Address:</strong> ${attack.ip}</p>
+                    <p><strong>Location:</strong> ${attack.geo.city}, ${attack.geo.country}</p>
+                    <p><strong>Username:</strong> ${attack.username}</p>
+                    <p><strong>Password:</strong> ${attack.password}</p>
+                </div>
+
+                <div class="detail-section">
+                    <h3>Technical Details</h3>
+                    <p><strong>User Agent:</strong> ${attack.user_agent}</p>
+                    <p><strong>Browser:</strong> ${attack.browser}</p>
+                    <p><strong>Operating System:</strong> ${attack.os}</p>
+                    <p><strong>Device:</strong> ${attack.device}</p>
+                </div>
+
+                <div class="detail-section">
+                    <h3>Password Analysis</h3>
+                    <p><strong>Length:</strong> ${attack.password_analysis.length}</p>
+                    <p><strong>Strength:</strong> <span class="password-strength ${attack.password_analysis.strength.toLowerCase()}">${attack.password_analysis.strength}</span></p>
+                    <p><strong>Has Uppercase:</strong> ${attack.password_analysis.has_upper ? 'Yes' : 'No'}</p>
+                    <p><strong>Has Lowercase:</strong> ${attack.password_analysis.has_lower ? 'Yes' : 'No'}</p>
+                    <p><strong>Has Numbers:</strong> ${attack.password_analysis.has_digit ? 'Yes' : 'No'}</p>
+                    <p><strong>Has Special Chars:</strong> ${attack.password_analysis.has_special ? 'Yes' : 'No'}</p>
+                    ${attack.password_analysis.common_patterns.length > 0 ?
+                        `<p><strong>Common Patterns:</strong> ${attack.password_analysis.common_patterns.join(', ')}</p>` : ''}
+                </div>
+
+                <div class="detail-section">
+                    <h3>Attack Classification</h3>
+                    <p><strong>Patterns Detected:</strong></p>
+                    <div class="attack-patterns">
+                        ${attack.patterns.map(p => `<span class="pattern-tag">${p}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'block';
+        }
+
+        // Real-time updates
+        const socket = io();
+        socket.on('new_attack', function(data) {
+            if (currentPage === 1 && !searchQuery) {
+                loadLogs(); // Reload first page if we're viewing it
+            }
+        });
+    </script>
+</body>
+</html>
